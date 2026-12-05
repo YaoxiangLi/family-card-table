@@ -1,0 +1,199 @@
+import { test, expect } from '@playwright/test';
+test('home and persistent language', async ({
+  page
+}) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', {
+    name: '今晚来一局？'
+  })).toBeVisible();
+  await page.getByRole('button', {
+    name: '语言'
+  }).click();
+  await page.reload();
+  await expect(page.getByText('Cards tonight?')).toBeVisible();
+  for (const width of [360, 375, 390, 430, 768, 1200]) {
+    await page.setViewportSize({
+      width,
+      height: 840
+    });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+for (const game of ['斗地主', '双升 · 拖拉机']) test(game + ' full practice hand', async ({
+  page
+}) => {
+  await page.goto('./');
+  await page.getByRole('button', {
+    name: new RegExp(game)
+  }).click();
+  await page.getByRole('button', {
+    name: '开桌',
+    exact: true
+  }).click();
+  await expect(page.locator('.seat')).toHaveCount(game === '斗地主' ? 2 : 3);
+  for (let i = 0; i < 160; i++) {
+    await page.waitForFunction(() => document.querySelector('.controls .row strong')?.textContent?.match(/轮到 你|获胜/));
+    if (await page.getByRole('button', {
+      name: '下一局'
+    }).count()) break;
+    const version = await page.locator('.table').getAttribute('data-version');
+    const bid = page.getByRole('button', {
+        name: '3 分',
+        exact: true
+      }),
+      pass = page.getByRole('button', {
+        name: '跳过'
+      }),
+      hint = page.getByRole('button', {
+        name: '提示'
+      });
+    if ((await bid.count()) && (await bid.isEnabled())) await bid.click();else if (await page.getByRole('button', {
+      name: '亮主',
+      exact: true
+    }).count()) await pass.click();else {
+      await hint.click();
+      await expect(hint).toBeEnabled();
+      const play = page.locator('.controls button.primary').first();
+      if (await play.isEnabled()) await play.click();else await pass.click();
+    }
+    await expect(page.locator('.table')).not.toHaveAttribute('data-version', version!);
+  }
+  await expect(page.getByRole('button', {
+    name: '下一局'
+  })).toBeVisible();
+});
+test('family invitation with a human guest and AI seats', async ({
+  browser,
+  page
+}) => {
+  test.skip(process.env.VITE_USE_EMULATOR !== 'true', 'Requires Auth and RTDB emulators');
+  await page.goto('./');
+  await page.getByRole('button', {
+    name: /双升 · 拖拉机/
+  }).click();
+  await page.getByRole('button', {
+    name: '亲友联机',
+    exact: true
+  }).click();
+  await page.getByRole('button', {
+    name: '创建房间'
+  }).click();
+  await expect(page.locator('.room-code')).toBeVisible();
+  const context = await browser.newContext(),
+    guest = await context.newPage();
+  try {
+    await guest.goto(page.url());
+    await guest.getByRole('button', {
+      name: '准备',
+      exact: true
+    }).click();
+    await page.getByRole('button', {
+      name: '开桌'
+    }).click();
+    await expect(guest.locator('.seat')).toHaveCount(3);
+    await guest.reload();
+    await expect(guest.locator('.hand button')).toHaveCount(25);
+    const link = page.url(),
+      hostContext = page.context();
+    await guest.close();
+    const takeover = page.getByRole('button', {
+      name: /AI 托管/
+    });
+    await expect(takeover).toBeVisible({
+      timeout: 60000
+    });
+    await takeover.click();
+    const returningGuest = await context.newPage();
+    await returningGuest.goto(link);
+    await returningGuest.getByRole('button', {
+      name: '恢复控制',
+      exact: true
+    }).click();
+    await page.close();
+    await expect(returningGuest.getByText('房主离线，等待重连', {
+      exact: true
+    })).toBeVisible({
+      timeout: 60000
+    });
+    const returningHost = await hostContext.newPage();
+    await returningHost.goto(link);
+    await expect(returningHost.locator('.hand button')).toHaveCount(25);
+    await expect(returningGuest.getByText('房主离线，等待重连', {
+      exact: true
+    })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+test('four human seats reconnect and finish a Tractor hand', async ({
+  page,
+  browser
+}, info) => {
+  test.skip(process.env.VITE_USE_EMULATOR !== 'true' || info.project.name !== 'desktop', 'Four independent emulator clients');
+  await page.goto('./');
+  await page.getByRole('button', {
+    name: /双升 · 拖拉机/
+  }).click();
+  await page.getByRole('button', {
+    name: '亲友联机',
+    exact: true
+  }).click();
+  await page.getByRole('button', {
+    name: '创建房间'
+  }).click();
+  await expect(page.locator('.room-code')).toBeVisible();
+  const contexts = await Promise.all(Array.from({
+    length: 3
+  }, () => browser.newContext()));
+  try {
+    const guests = await Promise.all(contexts.map(c => c.newPage()));
+    await Promise.all(guests.map(async guest => {
+      await guest.goto(page.url());
+      await guest.getByRole('button', {
+        name: '准备',
+        exact: true
+      }).click();
+    }));
+    await expect(page.locator('.room-row').filter({
+      hasText: '准备'
+    })).toHaveCount(4);
+    await page.getByRole('button', {
+      name: '开桌'
+    }).click();
+    await Promise.all(guests.map(g => expect(g.locator('.hand button')).toHaveCount(25)));
+    await guests[0].reload();
+    await expect(guests[0].locator('.hand button')).toHaveCount(25);
+    for (let i = 0; i < 120; i++) {
+      if (await page.getByRole('button', {
+        name: '下一局'
+      }).isVisible()) break;
+      const pages = [page, ...guests];
+      const actor = await Promise.any(pages.map(async p => {
+        await p.waitForFunction(() => document.querySelector('.controls .row strong')?.textContent?.includes('轮到 你'), null, {
+          timeout: 8000
+        });
+        return p;
+      }));
+      const version = await actor.locator('.table').getAttribute('data-version');
+      if (await actor.getByRole('button', {
+        name: '亮主',
+        exact: true
+      }).count()) await actor.getByRole('button', {
+        name: '跳过'
+      }).click();else {
+        const hint = actor.getByRole('button', {
+          name: '提示'
+        });
+        await hint.click();
+        await expect(actor.locator('.controls button.primary')).toBeEnabled();
+        await actor.locator('.controls button.primary').click();
+      }
+      await Promise.all(pages.map(p => expect(p.locator('.table')).not.toHaveAttribute('data-version', version!)));
+    }
+    await expect(page.getByRole('button', {
+      name: '下一局'
+    })).toBeVisible();
+  } finally {
+    await Promise.all(contexts.map(c => c.close()));
+  }
+});

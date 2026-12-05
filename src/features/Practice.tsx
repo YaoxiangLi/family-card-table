@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { createGame, apply, next } from '../games';
+import { getPlayerObservation, type Game, type Action, type Difficulty, type Rules, type Observation } from '../games/common/types';
+import { Table, type Seat } from './Table';
+import { think } from '../ai/worker';
+// Authority lives outside React; components only receive one observation.
+function practice(game: Game, rules: Rules) {
+  let state = createGame(game, crypto.getRandomValues(new Uint32Array(1))[0], rules);
+  return {
+    view: (seat: number) => getPlayerObservation(state, seat),
+    move: (seat: number, a: Action) => {
+      state = apply(state, seat, a);
+    },
+    again: () => {
+      state = next(state);
+    }
+  };
+}
+export function Practice({
+  game,
+  rules,
+  difficulty,
+  leave,
+  seats
+}: {
+  game: Game;
+  rules: Rules;
+  difficulty: Difficulty;
+  leave: () => void;
+  seats: Seat[];
+}) {
+  const model = useRef<ReturnType<typeof practice>>();
+  if (!model.current) model.current = practice(game, rules);
+  const client = model.current,
+    [o, set] = useState<Observation>(() => client.view(0)),
+    [error, fail] = useState(false),
+    {
+      t
+    } = useTranslation();
+  function move(seat: number, a: Action) {
+    client.move(seat, a);
+    set(client.view(0));
+  }
+  useEffect(() => {
+    if (o.turn === 0 || o.phase === 'finished') return;
+    let stop: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      stop = think(client.view(o.turn), difficulty, a => move(o.turn, a), () => fail(true));
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      stop?.();
+    };
+  }, [o, client, difficulty]);
+  return <>{error && <p role="alert">{t('errMove')}</p>}<Table o={o} seats={seats} send={a => move(0, a)} leave={leave} next={() => {
+      client.again();
+      set(client.view(0));
+    }} /></>;
+}

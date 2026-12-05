@@ -1,0 +1,40 @@
+import { ArrowUpRight, UsersRound, KeyRound, ArrowRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
+import type { Game } from '../games/common/types';
+function Artwork({
+  game
+}: {
+  game: Game;
+}) {
+  const tractor = game === 'tractor';
+  return <div className={'art ' + game} aria-hidden="true"><div className="felt-line" /><div className="fan">{(tractor ? ['K', 'K', 'A', 'A'] : ['J', 'Q', 'K']).map((r, i) => <div key={i} className={'illustration face f' + i}><small>{r}<em>{tractor ? '♦' : '♠'}</em></small><div className="engraving"><span>{tractor ? '♦' : '♠'}</span></div><small>{r}</small></div>)}</div><span className="art-suit">{tractor ? '♦' : '♠'}</span></div>;
+}
+export function JoinForm({
+  join
+}: {
+  join: (c: string) => void;
+}) {
+  const {
+      t
+    } = useTranslation(),
+    [code, setCode] = useState('');
+  return <form className="join" onSubmit={e => {
+    e.preventDefault();
+    join(code);
+  }}><KeyRound /><strong>{t('join')}</strong><input aria-label={t('code')} placeholder={t('code')} required pattern="[A-Z2-9]{6}" value={code} onChange={e => setCode(e.target.value.trim().toUpperCase())} maxLength={6} /><button aria-label={t('joinButton')}><ArrowRight size={20} /></button></form>;
+}
+export function Home({
+  pick,
+  join
+}: {
+  pick: (g: Game) => void;
+  join: (c: string) => void;
+}) {
+  const {
+    t
+  } = useTranslation();
+  return <main className="home"><header className="intro"><h1>{t('title')}</h1><p>{t('subtitle')}</p></header><div className="games">{(['doudizhu', 'tractor'] as const).map((g, i) => <button className="game" key={g} onClick={() => pick(g)}><Artwork game={g} /><div className="game-body"><div className="row"><h2>{t(g)}</h2><small><UsersRound size={15} />{t('players', {
+                n: i + 3
+              })}</small></div><p>{t(i ? 'trDesc' : 'ddDesc')}</p><span className="entry">{t('start')} <ArrowUpRight size={17} /></span></div></button>)}</div><JoinForm join={join} /></main>;
+}

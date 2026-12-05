@@ -1,0 +1,120 @@
+import { useEffect, useState } from 'react';
+import { Bot, UserRound, LogOut, Lightbulb, ArrowUpDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Hand } from '../components/Hand';
+import { PlayingCard } from '../components/PlayingCard';
+import { power, rankLabel, suit, suitSymbol } from '../games/common/cards';
+import { valid } from '../games';
+import { height, lane } from '../games/tractor/rules';
+import type { Action, Observation } from '../games/common/types';
+import { think } from '../ai/worker';
+export interface Seat {
+  uid?: string;
+  nickname?: string;
+  bot?: number;
+}
+export function Table({
+  o,
+  seats,
+  send,
+  leave,
+  next,
+  paused = false,
+  controlled = false,
+  presence,
+  taken = {}
+}: {
+  o: Observation;
+  seats: Seat[];
+  send: (a: Action) => void;
+  leave: () => void;
+  next?: () => void;
+  paused?: boolean;
+  controlled?: boolean;
+  presence?: Record<string, unknown>;
+  taken?: Record<string, boolean>;
+}) {
+  const {
+      t
+    } = useTranslation(),
+    [selected, pick] = useState<number[]>([]),
+    [bySuit, sort] = useState(false),
+    [hint, setHint] = useState(false),
+    [error, fail] = useState(false);
+  const reduced = useReducedMotion(),
+    tr = o.game === 'tractor',
+    active = o.turn === o.seat && !paused && !controlled,
+    finished = o.phase === 'finished';
+  const name = (s: number) => s === o.seat ? t('you') : seats[s]?.nickname || t('ai', {
+    n: seats[s]?.bot ?? s + 1
+  });
+  useEffect(() => {
+    pick([]);
+    setHint(false);
+    fail(false);
+  }, [o.version]);
+  useEffect(() => {
+    if (hint && active) return think(o, 'strong', a => {
+      if ('cards' in a) pick(a.cards);else if (a.type === 'pass') pick([]);
+      setHint(false);
+    }, () => {
+      fail(true);
+      setHint(false);
+    });
+  }, [hint, active, o]);
+  const action: Action = {
+    type: o.phase === 'bury' ? 'bury' : o.phase === 'declare' ? 'declare' : 'play',
+    cards: selected
+  };
+  const sorted = [...o.ownHand].sort((a, b) => (bySuit ? suit(a) - suit(b) : tr ? lane(b, o) - lane(a, o) : 0) || (tr ? height(b, o) - height(a, o) : power(b) - power(a)) || a - b);
+  const meta = (s: number) => tr ? s % 2 === o.seat % 2 ? t('partner') : t('opponent') : o.phase === 'bid' ? '' : t(s === o.dealer ? 'landlord' : 'farmer');
+  return <main className="table" data-version={o.version}><header className="table-head"><button aria-label={t('leave')} onClick={() => {
+        if (confirm(t('confirmLeave'))) leave();
+      }}><LogOut size={18} /></button><strong>{t(o.game)}</strong><small>{t('round', {
+          n: o.round
+        })}</small></header><div className="stats">{tr ? <><span>{t('trump')} {suitSymbol[o.trump] ?? t('noTrump')}</span><span>{t('level')} {rankLabel[o.level]}</span><span>{t('score')} {o.points[1 - o.dealer % 2]}</span></> : <span>{t('multiplier')} ×{o.multiplier * Math.max(1, o.bid)}</span>}<span>{t(o.phase)}</span></div>
+ {!tr && o.bottom.length > 0 && <div className="contract-strip"><small>{t('kitty')}</small>{o.bottom.map(c => <PlayingCard id={c} key={c} mini />)}</div>}
+ {tr && <div className="contract-strip"><small>{t('defenders')} · {rankLabel[o.levels[o.dealer % 2]]} · {o.points[o.dealer % 2]}</small><small>{t('attackers')} · {rankLabel[o.levels[1 - o.dealer % 2]]} · {o.points[1 - o.dealer % 2]}</small>{o.phase === 'declare' && o.declarations.slice(-1).map(d => <span key={d.seat}>{name(d.seat)} {d.cards.map(c => <PlayingCard key={c} id={c} mini />)}</span>)}</div>}
+ <section className={'arena seats' + seats.length}>{seats.map((s, i) => {
+        if (i === o.seat) return null;
+        const rel = (i - o.seat + seats.length) % seats.length;
+        return <div key={i} className={'seat pos' + rel + (o.turn === i && !finished ? ' current' : '')}>{s.uid && !taken[s.uid] ? <UserRound /> : <Bot />}<strong>{name(i)}</strong><small>{s.uid && presence && !presence[s.uid] ? t('offline') : meta(i)}</small><span className="back-count">▧ {o.counts[i]}</span></div>;
+      })}
+ <div className="center"><small>{tr ? t('trick', {
+            n: o.tricks + (finished ? 0 : 1)
+          }) : t('played')}</small>{(o.trick.length ? o.trick : o.last).map((p, i) => <motion.div className="played" key={p.cards.join(',') + i} initial={reduced ? false : {
+          opacity: .5,
+          y: 4
+        }} animate={{
+          opacity: 1,
+          y: 0
+        }}><span>{name(p.seat)}</span><div>{p.cards.map(c => <PlayingCard id={c} key={c} mini />)}</div></motion.div>)}</div></section>
+ <section className="controls"><div className="row"><strong>{finished ? t('winner', {
+            name: tr ? t(o.winner === o.dealer % 2 ? 'defenders' : 'attackers') : t(o.winner === o.dealer ? 'landlord' : 'farmer')
+          }) : paused ? t('hostAway') : controlled ? t('controlAway') : t('turn', {
+            name: name(o.turn)
+          })}</strong><small>{!finished && !seats[o.turn]?.uid ? t('thinking') : tr ? t(o.seat % 2 === o.dealer % 2 ? 'defenders' : 'attackers') : meta(o.seat)}</small></div>
+ {finished ? <><p>{t('kitty')} {o.bottom.map(c => <PlayingCard key={c} id={c} mini />)}</p><strong>{tr ? o.matchEnd ? t('matchEnd') : '+' + o.score[o.winner] : o.score[o.seat]}</strong>{next && <button className="primary" onClick={next}>{t('next')}</button>}</> : <>
+ <Hand cards={sorted} selected={selected} onChange={pick} />
+ <small>{o.phase === 'bury' && active ? t('needBury', {
+            n: Math.max(0, 8 - selected.length)
+          }) : t('selection', {
+            n: selected.length
+          })}</small><div className="actions">
+ {o.phase === 'bid' ? (o.rules.rob ? [1] : [1, 2, 3]).map(value => <button className="primary" key={value} disabled={!active || !valid(o, {
+            type: 'bid',
+            value
+          })} onClick={() => send({
+            type: 'bid',
+            value
+          })}>{o.rules.rob ? t(o.firstCaller < 0 ? 'call' : 'rob') : t('bidValue', {
+              n: value
+            })}</button>) : <button className="primary" disabled={!active || !valid(o, action)} onClick={() => send(action)}>{t(o.phase)}</button>}
+ {valid(o, {
+            type: 'pass'
+          }) && <button className="soft" disabled={!active} onClick={() => send({
+            type: 'pass'
+          })}>{t('pass')}</button>}
+ {o.phase !== 'bid' && <button className="soft" disabled={!active || hint} onClick={() => setHint(true)}><Lightbulb size={16} />{t('hint')}</button>}<button className="soft" onClick={() => sort(!bySuit)}><ArrowUpDown size={16} />{t('sort')}</button></div>{error && <p role="alert">{t('errMove')}</p>}</>}</section></main>;
+}

@@ -1,0 +1,13 @@
+# 策略与评估
+
+决策入口为 chooseAction(observation, difficulty, ...)。普通策略评估候选动作，斗地主考虑剩余孤张、组合长度、控牌成本、炸弹、队友上手和敌家报单。双升考虑当前墩赢家、计分牌和主牌成本；扣底倾向留对、保主、减少短门。跟长拖拉机时抽取多组满足最大结构要求的跟法，避免为选一个响应而列举大量补牌。
+
+强力和挑战从未知的实体牌集合抽样，考虑已出牌、本人手牌、手数、已亮明的牌和公开暴露的缺门。每种候选按基本策略向后推演，以团队结果和分数衡量收益。低手数残局延长推演。挑战模式保留更多候选并加大搜索预算。预算在推演步之间检查，一次合法动作生成仍可能超过目标毫秒数。Worker 可被终止，React 不承担策略搜索。当前实现是确定化抽样加短程 rollout；策略强度由对照实验衡量。
+
+DouZero 把合法动作的编码和自我对战结合起来。ShengJi+ 针对双升研究团队奖励及隐藏信息。两者的训练程序依赖 Python 生态。浏览器接入还需确认每份权重的授权、转换可用性、观测与本项目规则的对应、数值一致性、模型体积及手机推理延迟。当前使用自研 TypeScript 策略，未打包任何外部模型权重。
+
+[DouZero 论文](https://proceedings.mlr.press/v139/zha21a.html) · [DouZero 实现](https://github.com/kwai/DouZero) · [ShengJi+ Berkeley 报告](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2023/EECS-2023-127.pdf) · [ShengJi+ 实现](https://github.com/TheMoon2000/shengji_plus)
+
+执行 npm run benchmark:doudizhu 或 npm run benchmark:tractor。额外参数指定每个基线的局数，例如 npm run benchmark:tractor -- 100。实验使用种子 417 起的连续牌局，轮换受测座位。双升的整队采用受测策略；斗地主受测座位的另外两家均使用基线。为复现动作，benchmark 固定每次四轮抽样，浏览器则使用墙钟预算。报告逐局记录角色、分数、升级数、决策数、决策耗时和非法动作。基线版本可固化后用于策略回归。
+
+可把旧版本连同依赖留在另一份 checkout 中，用第三个脚本参数指定其 policy.ts。例如 `npm run benchmark:tractor -- 100 ../previous/src/ai/policy.ts`。旧模块须导出兼容的 chooseAction 接口。首版目前只有随机与基础策略对照数据。随机基线均匀选取规则生成的动作，扣底均匀抽取八张实体牌。

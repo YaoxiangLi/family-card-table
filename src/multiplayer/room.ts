@@ -1,0 +1,335 @@
+import { ref, set, get, onValue, onChildAdded, onDisconnect, push, remove, serverTimestamp, update } from 'firebase/database';
+import { identity } from './firebase';
+import { arrange, type Players, type Player } from './teams';
+import { rng } from '../games/common/cards';
+import { createGame, apply, next } from '../games';
+import { getPlayerObservation, type Action, type Game, type State, type Observation } from '../games/common/types';
+import type { Options } from '../features/Setup';
+import type { Seat } from '../features/Table';
+import { think } from '../ai/worker';
+export interface Meta {
+  hostUid: string;
+  game: Game;
+  status: 'waiting' | 'playing';
+  expiresAt: number;
+  createdAt: number;
+  options: Options;
+}
+interface Authority {
+  state: State;
+  seats: Seat[];
+}
+interface Board {
+  version: number;
+  seats: Seat[];
+  public: string;
+}
+export interface RoomView {
+  code: string;
+  uid: string;
+  meta: Meta;
+  players: Players;
+  presence: Record<string, unknown>;
+  board?: Board;
+  observation?: Observation;
+  connected: boolean;
+  taken: Record<string, boolean>;
+}
+interface Request {
+  requestId: string;
+  playerUid: string;
+  seatIndex: number;
+  expectedStateVersion: number;
+  actionType: Action['type'];
+  payload: string;
+  clientTimestamp: number;
+}
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+export function invite(code: string) {
+  const u = new URL(location.href);
+  u.search = '';
+  u.hash = '';
+  u.searchParams.set('room', code);
+  return u.href;
+}
+export async function createRoom(game: Game, options: Options, nickname: string) {
+  const {
+    db,
+    uid
+  } = await identity();
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), v => alphabet[v % alphabet.length]).join('');
+    const root = ref(db, 'rooms/' + code),
+      now = Date.now();
+    if ((await get(ref(db, 'rooms/' + code + '/meta'))).exists()) continue;
+    const meta: Meta = {
+      hostUid: uid,
+      game,
+      status: 'waiting',
+      options,
+      createdAt: now,
+      expiresAt: now + 86400000
+    };
+    const player: Player = {
+      slot: 0,
+      nickname,
+      ready: true
+    };
+    if (game === 'tractor' && options.teams === 'choose') player.partner = options.partner;
+    await update(root, {
+      meta,
+      epoch: 1,
+      'slots/0': uid,
+      ['players/' + uid]: player
+    });
+    return code;
+  }
+  throw Error('failed');
+}
+export async function openRoom(code: string, nickname: string, notify: (view: RoomView) => void, fail: (id: string) => void, expectedGame?: Game) {
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) throw Error('failed');
+  const {
+      db,
+      uid
+    } = await identity(),
+    base = 'rooms/' + code + '/',
+    r = (p: string) => ref(db, base + p);
+  const meta = ((await get(r('meta'))).val() as Meta | null);
+  if (!meta) throw Error('failed');
+  if (expectedGame && expectedGame !== meta.game) throw Error('wrongGame');
+  if (meta.expiresAt <= Date.now()) {
+    if (uid === meta.hostUid) await remove(ref(db, 'rooms/' + code));
+    throw Error('failed');
+  }
+  const host = meta.hostUid === uid;
+  const existing = (await get(r('players/' + uid))).exists();
+  if (!existing) {
+    if (meta.status !== 'waiting') throw Error('failed');
+    if (!(await get(r('joins/' + uid))).exists()) await set(r('joins/' + uid), nickname);
+  }
+  const room: RoomView = {
+    code,
+    uid,
+    meta,
+    players: {},
+    presence: {},
+    connected: false,
+    taken: {}
+  };
+  let closed = false,
+    member = false,
+    authority: Authority | undefined,
+    connection: ReturnType<typeof ref> | undefined,
+    serial = Promise.resolve(),
+    stopAI: (() => void) | undefined,
+    job = '',
+    presenceEpoch = 0;
+  const stops: Array<() => void> = [];
+  const emit = () => {
+    if (!closed) notify({
+      ...room
+    });
+  };
+  const queue = (task: () => Promise<void>) => {
+    serial = serial.then(async () => {
+      if (!closed) await task();
+    }).catch(() => {
+      if (!closed) fail('failed');
+    });
+  };
+  function watch(path: string, fn: (v: unknown) => void) {
+    stops.push(onValue(r(path), snap => {
+      if (!closed) {
+        fn(snap.val());
+        emit();
+        schedule();
+      }
+    }, () => {
+      if (!closed) fail('failed');
+    }));
+  }
+  function listenMembers() {
+    if (member || closed) return;
+    member = true;
+    watch('players', v => {
+      room.players = ((v ?? {}) as Players);
+    });
+    watch('meta', v => {
+      if (v) room.meta = (v as Meta);
+    });
+    watch('presence', v => {
+      room.presence = ((v ?? {}) as RoomView['presence']);
+    });
+    watch('taken', v => {
+      room.taken = ((v ?? {}) as RoomView['taken']);
+    });
+    watch('board', v => {
+      room.board = (v as Board | undefined);
+    });
+    watch('views/' + uid, v => {
+      room.observation = v ? JSON.parse(String(v)) : undefined;
+    });
+    stops.push(onValue(ref(db, '/.info/connected'), async snap => {
+      const epoch = ++presenceEpoch;
+      room.connected = snap.val() === true;
+      emit();
+      schedule();
+      if (!room.connected || closed) return;
+      const c = push(r('presence/' + uid));
+      connection = c;
+      try {
+        await onDisconnect(c).remove();
+        if (!closed && epoch === presenceEpoch) await set(c, serverTimestamp());
+      } catch {
+        if (!closed) fail('failed');
+      }
+    }));
+    if (host) {
+      watch('hostState', v => {
+        authority = v ? JSON.parse(String(v)) : undefined;
+      });
+      stops.push(onChildAdded(r('joins'), snap => queue(async () => {
+        const who = snap.key!;
+        const epoch = Number((await get(r('epoch'))).val());
+        const players = ((await get(r('players'))).val() as Players);
+        if (players[who] || Object.keys(players).length >= meta!.options.humans || room.meta.status !== 'waiting') {
+          await remove(snap.ref);
+          return;
+        }
+        const used = new Set(Object.values(players).map(p => p.slot));
+        const slot = [0, 1, 2, 3].find(n => !used.has(n))!;
+        await update(ref(db, 'rooms/' + code), {
+          epoch: epoch + 1,
+          ['slots/' + slot]: who,
+          ['players/' + who]: {
+            nickname: snap.val(),
+            slot,
+            ready: false
+          },
+          ['joins/' + who]: null
+        });
+      })));
+      stops.push(onChildAdded(r('requests'), snap => queue(async () => {
+        const req = (snap.val() as Request);
+        const saved = (await get(r('hostState'))).val();
+        const a: Authority | undefined = saved ? JSON.parse(saved) : undefined;
+        if (!a) return;
+        if (req.requestId !== snap.key || a.state.pub.version !== req.expectedStateVersion || a.seats[req.seatIndex]?.uid !== req.playerUid || room.taken[req.playerUid]) {
+          await remove(snap.ref);
+          return;
+        }
+        let state: State;
+        try {
+          const action = (JSON.parse(req.payload) as Action);
+          if (action.type !== req.actionType) throw Error();
+          state = apply(a.state, req.seatIndex, action);
+        } catch {
+          await remove(snap.ref);
+          return;
+        }
+        await publish({
+          state,
+          seats: a.seats
+        }, {
+          ['requests/' + req.requestId]: null,
+          ['processed/' + req.requestId]: state.pub.version
+        });
+      })));
+    }
+  }
+  async function publish(a: Authority, extra: Record<string, unknown> = {}) {
+    const p = a.state.pub;
+    const patch: Record<string, unknown> = {
+      hostState: JSON.stringify(a),
+      board: {
+        version: p.version,
+        seats: a.seats,
+        public: JSON.stringify(p)
+      },
+      ...extra
+    };
+    a.seats.forEach((s, i) => {
+      if (s.uid) patch['views/' + s.uid] = JSON.stringify(getPlayerObservation(a.state, i));
+    });
+    await update(ref(db, 'rooms/' + code), patch);
+  }
+  function schedule() {
+    if (!host || !authority || closed) return;
+    const {
+        state,
+        seats
+      } = authority,
+      player = seats[state.pub.turn];
+    const auto = !player.uid || room.taken[player.uid];
+    const key = room.connected && auto && state.pub.phase !== 'finished' ? String(state.pub.version) : '';
+    if (key === job) return;
+    stopAI?.();
+    job = key;
+    if (!key) return;
+    stopAI = think(getPlayerObservation(state, state.pub.turn), meta!.options.difficulty, action => queue(async () => {
+      if (authority?.state.pub.version !== state.pub.version || !room.connected || job !== key) return;
+      await publish({
+        seats,
+        state: apply(state, state.pub.turn, action)
+      });
+    }), () => fail('errMove'));
+  }
+  if (existing) listenMembers();else {
+    stops.push(onValue(r('players/' + uid), snap => {
+      if (snap.exists()) listenMembers();
+    }));
+    stops.push(onValue(r('joins/' + uid), async snap => {
+      if (!snap.exists() && !member && !closed && !(await get(r('players/' + uid))).exists()) fail('failed');
+    }));
+  }
+  emit();
+  return {
+    profile: (patch: Partial<Pick<Player, 'nickname' | 'ready' | 'partner'>>) => update(r('players/' + uid), patch),
+    start: async () => {
+      if (!host || room.meta.status !== 'waiting') throw Error('failed');
+      const epoch = Number((await get(r('epoch'))).val());
+      const players = ((await get(r('players'))).val() as Players);
+      if (!Object.values(players).every(p => p.ready)) throw Error('blink');
+      const seats = arrange(meta.game === 'tractor' ? 4 : 3, players, meta.options, rng(meta.createdAt));
+      await publish({
+        seats,
+        state: createGame(meta.game, randomSeed(), meta.options.rules)
+      }, {
+        'meta/status': 'playing',
+        epoch: epoch + 1
+      });
+    },
+    send: async (action: Action) => {
+      const o = room.observation;
+      if (!o || !room.connected) throw Error('failed');
+      const id = crypto.randomUUID();
+      const request: Request = {
+        requestId: id,
+        playerUid: uid,
+        seatIndex: o.seat,
+        expectedStateVersion: o.version,
+        actionType: action.type,
+        payload: JSON.stringify(action),
+        clientTimestamp: Date.now()
+      };
+      await set(r('requests/' + id), request);
+    },
+    next: async () => {
+      if (!host || !authority) throw Error('failed');
+      await publish({
+        ...authority,
+        state: next(authority.state)
+      });
+    },
+    takeover: (who: string, enabled: boolean) => set(r('taken/' + who), enabled || null),
+    close: () => {
+      closed = true;
+      presenceEpoch++;
+      stops.forEach(f => f());
+      stopAI?.();
+      if (connection) void remove(connection).catch(() => {});
+    }
+  };
+}
+export type RoomClient = Awaited<ReturnType<typeof openRoom>>;
