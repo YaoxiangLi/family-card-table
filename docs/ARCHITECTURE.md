@@ -1,6 +1,6 @@
 # 牌局与同步
 
-规则层接收带版本的 State 和 Action，验证后返回独立的新状态。两款游戏共用实体牌编号、洗牌、座位视图和协议。独立种子使发牌与重放可复现。React 只把本人手牌、公开事件、手数和庄家自己的扣底记忆传给桌面组件。Worker 输入采用同一个 Observation。
+规则层接收带版本的 State 和 Action，验证后返回独立的新状态。两款游戏共用实体牌编号、洗牌、座位视图和协议。独立种子使发牌与重放可复现。React 只把本人手牌、公开事件、手数和庄家自己的扣底记忆传给桌面组件。玩家提示与常规难度的 Worker 使用同一个 Observation。默认无敌档的 AI 在权威端 Worker 内使用全桌状态，普通客户端仍只订阅自己的私人视图。
 
 本地练习的协调器保管整桌状态。联机协调器在房主浏览器运行。Firebase Anonymous Authentication 建立 UID。RTDB 保存 meta、房间成员、逐连接 presence、公共 board、按 UID 分开的 views、仅房主可读的 hostState 及动作请求。状态快照编码为 JSON 字符串以保留空数组。
 

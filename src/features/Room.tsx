@@ -1,3 +1,4 @@
+import {roomError} from '../multiplayer/errors';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
@@ -36,7 +37,7 @@ export function Room({
     }, expectedGame).then(c => {
       if (active) client.current = c;else c.close();
     }).catch(e => {
-      if (active) fail(['unconfigured', 'wrongGame'].includes(e.message) ? e.message : 'failed');
+      if (active) fail(roomError(e));
     });
     return () => {
       active = false;
@@ -45,7 +46,7 @@ export function Room({
   }, [code, arrivalName, expectedGame]);
   function run(p: Promise<unknown> | undefined) {
     fail('');
-    p?.catch(e => fail(['blink', 'conflict'].includes(e.message) ? e.message : 'failed'));
+    p?.catch(e => fail(roomError(e)));
   }
   const host = view?.meta.hostUid === view?.uid,
     me = view?.players[view.uid],
@@ -65,7 +66,7 @@ export function Room({
     }
   }
   return <main className="panel"><button className="soft justify-self-start" onClick={leave}>← {t('back')}</button><h1>{t('room')}</h1>{error}
- {view && <><strong className="room-code">{code}</strong><div className="qr"><QRCodeSVG value={invite(code)} size={116} /></div><button className="soft" onClick={() => run(navigator.clipboard.writeText(invite(code)).then(() => copy(true)))}>{t(copied ? 'copied' : 'copy')}</button>
+ {view && <><strong className="room-code">{code}</strong><p>{t('difficulty')} · {t(view.meta.options.difficulty)}</p><div className="qr"><QRCodeSVG value={invite(code)} size={116} /></div><button className="soft" onClick={() => run(navigator.clipboard.writeText(invite(code)).then(() => copy(true)))}>{t(copied ? 'copied' : 'copy')}</button>
  {Array.from({
         length: view.meta.game === 'tractor' ? 4 : 3
       }, (_, slot) => {

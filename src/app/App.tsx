@@ -1,3 +1,4 @@
+import {roomError} from '../multiplayer/errors';
 import { useEffect, useState } from 'react';
 import { Settings, Globe, Spade } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -52,7 +53,7 @@ export default function App() {
       try {
         join(await createRoom(game, v, display), game);
       } catch (e) {
-        fail(e instanceof Error && e.message === 'unconfigured' ? 'unconfigured' : 'failed');
+        fail(roomError(e));
       } finally {
         wait(false);
       }

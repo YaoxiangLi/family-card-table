@@ -27,7 +27,7 @@ export function Setup({
     n = tr ? 4 : 3;
   const [online, mode] = useState(false),
     [options, set] = useState<Options>({
-      difficulty: 'strong',
+      difficulty: 'challenge',
       rules: defaults,
       humans: n,
       teams: 'fixed',

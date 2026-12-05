@@ -19,7 +19,7 @@
   "difficulty": "AI difficulty",
   "normal": "Normal",
   "strong": "Strong",
-  "challenge": "Challenge",
+  "challenge": "Invincible · sees all hands",
   "nickname": "Nickname",
   "you": "You",
   "seat": "Seat {{n}}",
@@ -115,5 +115,8 @@
   "chinese": "中文",
   "english": "English",
   "switchLanguage": "中文",
-  "wrongGame": "This code belongs to a different game. Join from the home screen."
+  "wrongGame": "This code belongs to a different game. Join from the home screen.",
+  "databaseDenied": "Firebase denied room access. Ask the project owner to check the published Realtime Database rules.",
+  "networkFailed": "Could not reach Firebase. Check your connection and try again.",
+  "authenticationFailed": "Firebase could not sign you in. Check Anonymous Authentication and the web app configuration."
 }

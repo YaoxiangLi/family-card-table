@@ -1,5 +1,12 @@
-import type { Action, Difficulty, Observation } from '../games/common/types';
+import { type Action, type Difficulty, type Observation, type State, getPlayerObservation } from '../games/common/types';
+export function thinkBot(state: State, difficulty: Difficulty, done: (a: Action) => void, onError: () => void) {
+  const o = getPlayerObservation(state, state.pub.turn);
+  return start(o, difficulty, done, onError, difficulty === 'challenge' ? state : undefined);
+}
 export function think(o: Observation, difficulty: Difficulty, done: (a: Action) => void, onError: () => void) {
+  return start(o,difficulty,done,onError);
+}
+function start(o: Observation, difficulty: Difficulty, done: (a: Action) => void, onError: () => void, state?: State) {
   const worker = new Worker(new URL('../workers/agent.worker.ts', import.meta.url), {
     type: 'module'
   });
@@ -28,12 +35,13 @@ export function think(o: Observation, difficulty: Difficulty, done: (a: Action) 
   }) => {
     if (closed) return;
     best = data.action;
-    if (data.done) finish();else timer = setTimeout(finish, ms + 12);
+    if (data.done) finish();else if (!timer) timer = setTimeout(finish, ms + 12);
   };
   worker.onerror = finish;
   worker.postMessage({
     o,
     difficulty,
+    state,
     ms
   });
   return cancel;

@@ -32,7 +32,7 @@ export function candidates(o: Observation, random: Random): Action[] {
   }
   return [...legal(o)];
 }
-function evaluate(o: Observation, a: Action) {
+export function evaluate(o: Observation, a: Action) {
   if (o.phase === 'bid') {
     const value = o.ownHand.reduce((sum, c) => sum + Math.max(0, power(c) - 10), 0) + [...groups(o.ownHand, power).values()].filter(g => g.length === 4).length * 3;
     return a.type === 'bid' ? value >= 4 + a.value * 2 ? a.value : -a.value : 0;

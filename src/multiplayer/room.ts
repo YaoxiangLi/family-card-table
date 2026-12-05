@@ -6,7 +6,7 @@ import { createGame, apply, next } from '../games';
 import { getPlayerObservation, type Action, type Game, type State, type Observation } from '../games/common/types';
 import type { Options } from '../features/Setup';
 import type { Seat } from '../features/Table';
-import { think } from '../ai/worker';
+import { thinkBot } from '../ai/worker';
 export interface Meta {
   hostUid: string;
   game: Game;
@@ -267,7 +267,7 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     stopAI?.();
     job = key;
     if (!key) return;
-    stopAI = think(getPlayerObservation(state, state.pub.turn), meta!.options.difficulty, action => queue(async () => {
+    stopAI = thinkBot(state, meta!.options.difficulty, action => queue(async () => {
       if (authority?.state.pub.version !== state.pub.version || !room.connected || job !== key) return;
       await publish({
         seats,

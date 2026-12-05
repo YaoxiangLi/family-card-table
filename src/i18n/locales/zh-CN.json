@@ -19,7 +19,7 @@
   "difficulty": "AI 强度",
   "normal": "普通",
   "strong": "强力",
-  "challenge": "挑战",
+  "challenge": "无敌 · AI 可见全桌手牌",
   "nickname": "昵称",
   "you": "你",
   "seat": "座位 {{n}}",
@@ -115,5 +115,8 @@
   "chinese": "中文",
   "english": "English",
   "switchLanguage": "EN",
-  "wrongGame": "此房间正在玩另一款游戏，可从首页输入房间号加入。"
+  "wrongGame": "此房间正在玩另一款游戏，可从首页输入房间号加入。",
+  "databaseDenied": "Firebase 拒绝了房间访问。请房主核对 Realtime Database 已发布的安全规则。",
+  "networkFailed": "无法连接 Firebase，请检查网络后重试。",
+  "authenticationFailed": "Firebase 登录失败，请核对匿名登录和 Web 应用配置。"
 }

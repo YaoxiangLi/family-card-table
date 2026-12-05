@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { createGame, apply, next } from '../games';
 import { getPlayerObservation, type Game, type Action, type Difficulty, type Rules, type Observation } from '../games/common/types';
 import { Table, type Seat } from './Table';
-import { think } from '../ai/worker';
+import { thinkBot } from '../ai/worker';
 // Authority lives outside React; components only receive one observation.
 function practice(game: Game, rules: Rules) {
   let state = createGame(game, crypto.getRandomValues(new Uint32Array(1))[0], rules);
   return {
+    bot: (difficulty: Difficulty, done: (a: Action)=>void, fail: ()=>void)=>thinkBot(state,difficulty,done,fail),
     view: (seat: number) => getPlayerObservation(state, seat),
     move: (seat: number, a: Action) => {
       state = apply(state, seat, a);
@@ -46,7 +47,7 @@ export function Practice({
     if (o.turn === 0 || o.phase === 'finished') return;
     let stop: (() => void) | undefined;
     const timer = setTimeout(() => {
-      stop = think(client.view(o.turn), difficulty, a => move(o.turn, a), () => fail(true));
+      stop = client.bot(difficulty, a => move(o.turn, a), () => fail(true));
     }, 180);
     return () => {
       clearTimeout(timer);
