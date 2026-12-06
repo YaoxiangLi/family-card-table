@@ -22,12 +22,12 @@
             ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now+90000000"
           },
           "game": {
-            ".validate": "(newData.val() == 'tractor' || newData.val() == 'doudizhu')"
+            ".validate": "(newData.val() == 'xiangqi' || newData.val() == 'tractor' || newData.val() == 'doudizhu')"
           },
           "options": {
             ".validate": "newData.hasChildren(['humans','teams','rules','partner','difficulty'])",
             "humans": {
-              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= (newData.parent().parent().child('game').val() == 'tractor' ? 4 : 3)"
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= (newData.parent().parent().child('game').val() == 'tractor' ? 4 : (newData.parent().parent().child('game').val() == 'xiangqi' ? 2 : 3))"
             },
             "difficulty": {
               ".validate": "(newData.val() == 'normal' || newData.val() == 'strong' || newData.val() == 'challenge')"
@@ -88,7 +88,7 @@
           ".write": "auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
           ".validate": "newData.hasChildren(['version','seats','public']) && ((!data.exists() && newData.child('version').val() == 0) || newData.child('version').val() == data.child('version').val()+1)",
           "seats": {
-            ".validate": "newData.hasChildren(['0','1','2']) && !newData.child('4').exists() && (newData.child('3').exists() == (newData.parent().parent().child('meta/game').val() == 'tractor'))",
+            ".validate": "newData.hasChildren(['0','1']) && !newData.child('4').exists() && (newData.child('2').exists() == (newData.parent().parent().child('meta/game').val() != 'xiangqi')) && (newData.child('3').exists() == (newData.parent().parent().child('meta/game').val() == 'tractor'))",
             "$seat": {
               ".validate": "$seat.matches(/^[0-3]$/) && (data.exists() || newData.child('bot').isNumber() || newData.parent().parent().parent().child('players').child(newData.child('uid').val()).child('ready').val() == true)"
             }
@@ -125,7 +125,7 @@
               ".validate": "newData.isNumber()"
             },
             "actionType": {
-              ".validate": "(newData.val() == 'play' || newData.val() == 'pass' || newData.val() == 'bid' || newData.val() == 'declare' || newData.val() == 'bury')"
+              ".validate": "(newData.val() == 'move' || newData.val() == 'play' || newData.val() == 'pass' || newData.val() == 'bid' || newData.val() == 'declare' || newData.val() == 'bury')"
             },
             "payload": {
               ".validate": "newData.isString() && newData.val().length <= 2048"

@@ -1,3 +1,4 @@
+import {playerCount} from '../games/common/types';
 import {roomError} from '../multiplayer/errors';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,7 +55,7 @@ export function Room({
     board = view?.board,
     paused = !!view && (!view.connected || !view.presence[view.meta.hostUid]);
   const error = err && <p role="alert">{t(err)}</p>;
-  if (o && board && view) return <>{error}<Table o={o} seats={board.seats} send={a => run(client.current?.send(a))} leave={leave} paused={paused} presence={view.presence} taken={view.taken} controlled={!!view.taken[view.uid]} next={host ? () => run(client.current?.next()) : undefined} />
+  if (o && board && view) return <>{error}<Table offset={view.offset} o={o} seats={board.seats} send={a => run(client.current?.send(a))} leave={leave} paused={paused} presence={view.presence} taken={view.taken} controlled={!!view.taken[view.uid]} next={host ? () => run(client.current?.next()) : undefined} />
  <div className="actions">{host && Object.keys(view.players).filter(id => id !== view.uid && (!view.presence[id] || view.taken[id])).map(id => <button className="soft" key={id} onClick={() => run(client.current?.takeover(id, !view.taken[id]))}>{view.players[id].nickname} · {t(view.taken[id] ? 'restore' : 'takeover')}</button>)}{view.taken[view.uid] && <button onClick={() => run(client.current?.takeover(view.uid, false))}>{t('restore')}</button>}</div></>;
   let conflict = false,
     teams: Seat[] = [];
@@ -68,7 +69,7 @@ export function Room({
   return <main className="panel"><button className="soft justify-self-start" onClick={leave}>← {t('back')}</button><h1>{t('room')}</h1>{error}
  {view && <><strong className="room-code">{code}</strong><p>{t('difficulty')} · {t(view.meta.options.difficulty)}</p><div className="qr"><QRCodeSVG value={invite(code)} size={116} /></div><button className="soft" onClick={() => run(navigator.clipboard.writeText(invite(code)).then(() => copy(true)))}>{t(copied ? 'copied' : 'copy')}</button>
  {Array.from({
-        length: view.meta.game === 'tractor' ? 4 : 3
+        length: playerCount(view.meta.game)
       }, (_, slot) => {
         const p = Object.entries(view.players).find(([, v]) => v.slot === slot);
         return <div className="room-row" key={slot}>{p ? <UserRound /> : <Bot />}{p ? p[1].nickname : t('ai', {

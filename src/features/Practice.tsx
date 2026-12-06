@@ -1,3 +1,4 @@
+import {TURN_MS} from '../games/common/clock';
 import {practiceChips} from './practiceChips';
 import {chipChanges} from '../games/common/chips';
 import { useEffect, useRef, useState } from 'react';
@@ -9,6 +10,7 @@ import { thinkBot } from '../ai/worker';
 // Authority lives outside React; components only receive one observation.
 function practice(game: Game, rules: Rules, seats:Seat[]) {
   let state = createGame(game, crypto.getRandomValues(new Uint32Array(1))[0], rules);
+  state.pub.deadline=Date.now()+TURN_MS;
   let cache: ReturnType<typeof practiceChips> | undefined;
   try { cache=practiceChips(game,seats,localStorage); state.pub.chips=cache.balances(); } catch { cache=undefined; }
   return {
@@ -16,12 +18,14 @@ function practice(game: Game, rules: Rules, seats:Seat[]) {
     view: (seat: number) => getPlayerObservation(state, seat),
     move: (seat: number, a: Action) => {
       state = apply(state, seat, a);
+      state.pub.deadline=Date.now()+TURN_MS;
       if (state.pub.phase==='finished' && cache) {
         try { state.pub.chips=cache.settle(chipChanges(state.pub)); } catch { cache=undefined; }
       }
     },
     again: () => {
       state = next(state);
+      state.pub.deadline=Date.now()+TURN_MS;
     }
   };
 }

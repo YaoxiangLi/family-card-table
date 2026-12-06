@@ -1,3 +1,5 @@
+import {TURN_MS} from '../games/common/clock';
+import {playerCount} from '../games/common/types';
 import { ref, set, get, onValue, onChildAdded, onDisconnect, push, remove, serverTimestamp, update } from 'firebase/database';
 import { identity } from './firebase';
 import { arrange, type Players, type Player } from './teams';
@@ -25,6 +27,7 @@ interface Board {
   public: string;
 }
 export interface RoomView {
+  offset:number;
   code: string;
   uid: string;
   meta: Meta;
@@ -109,6 +112,7 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     if (!(await get(r('joins/' + uid))).exists()) await set(r('joins/' + uid), nickname);
   }
   const room: RoomView = {
+    offset:0,
     code,
     uid,
     meta,
@@ -240,6 +244,7 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
   }
   async function publish(a: Authority, extra: Record<string, unknown> = {}) {
     const p = a.state.pub;
+    p.deadline=Date.now()+room.offset+TURN_MS;
     const patch: Record<string, unknown> = {
       hostState: JSON.stringify(a),
       board: {
@@ -275,6 +280,7 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
       });
     }), () => fail('errMove'));
   }
+  stops.push(onValue(ref(db,'/.info/serverTimeOffset'),snap=>{room.offset=Number(snap.val())||0;emit();}));
   if (existing) listenMembers();else {
     stops.push(onValue(r('players/' + uid), snap => {
       if (snap.exists()) listenMembers();
@@ -291,7 +297,7 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
       const epoch = Number((await get(r('epoch'))).val());
       const players = ((await get(r('players'))).val() as Players);
       if (!Object.values(players).every(p => p.ready)) throw Error('blink');
-      const seats = arrange(meta.game === 'tractor' ? 4 : 3, players, meta.options, rng(meta.createdAt));
+      const seats = arrange(playerCount(meta.game), players, meta.options, rng(meta.createdAt));
       await publish({
         seats,
         state: createGame(meta.game, randomSeed(), meta.options.rules)

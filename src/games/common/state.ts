@@ -1,10 +1,10 @@
 import {startingChips} from './chips';
 import { dealCards } from './cards';
-import { defaults, type Game, type State, type Rules } from './types';
+import { playerCount, defaults, type Game, type State, type Rules } from './types';
 export function initial(game: Game, seed: number, rules: Rules = defaults): State {
   const tractor = game === 'tractor',
-    count = tractor ? 4 : 3;
-  const deal = dealCards(tractor ? 2 : 1, count, tractor ? 25 : 17, seed);
+    count = playerCount(game);
+  const deal = game==='xiangqi'?{hands:[[],[]],kitty:[]}:dealCards(tractor ? 2 : 1, count, tractor ? 25 : 17, seed);
   return {
     ...deal,
     seed,

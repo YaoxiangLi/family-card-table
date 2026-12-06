@@ -1,3 +1,4 @@
+import {playerCount} from '../games/common/types';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { JoinForm } from './Home';
@@ -24,7 +25,7 @@ export function Setup({
       t
     } = useTranslation(),
     tr = game === 'tractor',
-    n = tr ? 4 : 3;
+    n = playerCount(game);
   const [online, mode] = useState(false),
     [options, set] = useState<Options>({
       difficulty: 'challenge',
@@ -54,12 +55,12 @@ export function Setup({
       })}>{[1, 2, 3].map(i => <option key={i} value={i}>{t(online ? 'seat' : 'ai', {
             n: online ? i + 1 : i
           })}</option>)}</select></label>}
- <details><summary>{t('rules')}</summary><p>{t(tr ? 'trRules' : 'ddRules')}</p><label><span><input type="checkbox" checked={tr ? options.rules.overcall : options.rules.spring} onChange={e => change({
+ <details><summary>{t('rules')}</summary><p>{t(game==='xiangqi'?'chessRules':tr?'trRules':'ddRules')}</p>{game!=='xiangqi'&&<label><span><input type="checkbox" checked={tr ? options.rules.overcall : options.rules.spring} onChange={e => change({
             rules: {
               ...options.rules,
               [tr ? 'overcall' : 'spring']: e.target.checked
             }
-          })} /> {t(tr ? 'counter' : 'spring')}</span></label>{!tr && <label><span><input type="checkbox" checked={options.rules.rob} onChange={e => change({
+          })} /> {t(tr ? 'counter' : 'spring')}</span></label>}{game==='doudizhu' && <label><span><input type="checkbox" checked={options.rules.rob} onChange={e => change({
             rules: {
               ...options.rules,
               rob: e.target.checked

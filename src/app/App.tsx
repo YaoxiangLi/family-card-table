@@ -1,3 +1,4 @@
+import {playerCount} from '../games/common/types';
 import {roomError} from '../multiplayer/errors';
 import { useEffect, useState } from 'react';
 import { Settings, Globe, Spade } from 'lucide-react';
@@ -58,7 +59,7 @@ export default function App() {
         wait(false);
       }
     } else {
-      seat(arrange(game === 'tractor' ? 4 : 3, {
+      seat(arrange(playerCount(game), {
         local: {
           slot: 0,
           ready: true,

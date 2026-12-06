@@ -1,6 +1,8 @@
-export type Game = 'doudizhu' | 'tractor';
+import type {ChessMove,ChessPosition} from '../xiangqi/rules';
+export type Game = 'doudizhu' | 'tractor' | 'xiangqi';
+export const playerCount=(g:Game)=>g==='tractor'?4:g==='xiangqi'?2:3;
 export type Difficulty = 'normal' | 'strong' | 'challenge';
-export type Action = {
+export type Action = ChessMove | {
   type: 'bid';
   value: number;
 } | {
@@ -78,6 +80,8 @@ export interface PublicState {
   score: number[];
   counts: number[];
   chips?: number[];
+  chess?:ChessPosition;
+  deadline?:number;
   winner: number;
   bottom: number[];
   rules: Rules;

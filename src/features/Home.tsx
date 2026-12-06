@@ -1,3 +1,4 @@
+import {playerCount} from '../games/common/types';
 import { ArrowUpRight, UsersRound, KeyRound, ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
@@ -7,6 +8,7 @@ function Artwork({
 }: {
   game: Game;
 }) {
+  if(game==='xiangqi')return <div className="art chess-art" aria-hidden="true"><div className="felt-line"/><i>馬</i><i>帥</i></div>;
   const tractor = game === 'tractor';
   return <div className={'art ' + game} aria-hidden="true"><div className="felt-line" /><div className="fan">{(tractor ? ['K', 'K', 'A', 'A'] : ['J', 'Q', 'K']).map((r, i) => <div key={i} className={'illustration face f' + i}><small>{r}<em>{tractor ? '♦' : '♠'}</em></small><div className="engraving"><span>{tractor ? '♦' : '♠'}</span></div><small>{r}</small></div>)}</div><span className="art-suit">{tractor ? '♦' : '♠'}</span></div>;
 }
@@ -34,7 +36,7 @@ export function Home({
   const {
     t
   } = useTranslation();
-  return <main className="home"><header className="intro"><h1>{t('title')}</h1><p>{t('subtitle')}</p></header><div className="games">{(['doudizhu', 'tractor'] as const).map((g, i) => <button className="game" key={g} onClick={() => pick(g)}><Artwork game={g} /><div className="game-body"><div className="row"><h2>{t(g)}</h2><small><UsersRound size={15} />{t('players', {
-                n: i + 3
-              })}</small></div><p>{t(i ? 'trDesc' : 'ddDesc')}</p><span className="entry">{t('start')} <ArrowUpRight size={17} /></span></div></button>)}</div><JoinForm join={join} /></main>;
+  return <main className="home"><header className="intro"><h1>{t('title')}</h1><p>{t('subtitle')}</p></header><div className="games">{(['doudizhu', 'tractor','xiangqi'] as const).map(g => <button className="game" key={g} onClick={() => pick(g)}><Artwork game={g} /><div className="game-body"><div className="row"><h2>{t(g)}</h2><small><UsersRound size={15} />{t('players', {
+                n: playerCount(g)
+              })}</small></div><p>{t(g==='xiangqi'?'chessDesc':g==='tractor'?'trDesc':'ddDesc')}</p><span className="entry">{t('start')} <ArrowUpRight size={17} /></span></div></button>)}</div><JoinForm join={join} /></main>;
 }

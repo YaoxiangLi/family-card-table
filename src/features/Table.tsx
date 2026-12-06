@@ -1,3 +1,5 @@
+import {TurnBanner} from '../components/TurnBanner';
+import {ChessTable} from './ChessTable';
 import {ChipBalance} from '../components/ChipBalance';
 import {startingChips,chipChanges} from '../games/common/chips';
 import { useEffect, useState } from 'react';
@@ -25,6 +27,7 @@ export function Table({
   paused = false,
   controlled = false,
   presence,
+  offset=0,
   taken = {}
 }: {
   o: Observation;
@@ -35,6 +38,7 @@ export function Table({
   paused?: boolean;
   controlled?: boolean;
   presence?: Record<string, unknown>;
+  offset?:number;
   taken?: Record<string, boolean>;
 }) {
   const {
@@ -65,6 +69,7 @@ export function Table({
       setHint(false);
     });
   }, [hint, active, o]);
+  if(o.game==='xiangqi')return <ChessTable o={o} seats={seats} send={send} leave={leave} next={next} paused={paused} controlled={controlled} offset={offset}/>;
   const action: Action = {
     type: o.phase === 'bury' ? 'bury' : o.phase === 'declare' ? 'declare' : 'play',
     cards: selected
@@ -94,11 +99,7 @@ export function Table({
           opacity: 1,
           y: 0
         }}><span>{name(p.seat)}</span><div>{p.cards.map(c => <PlayingCard id={c} key={c} mini />)}</div></motion.div>)}</div></section>
- <section className="controls"><div className="my-chips"><span>{t('yourChips')}</span>{chips(o.seat)}</div><div className="row"><strong>{finished ? t('winner', {
-            name: tr ? t(o.winner === o.dealer % 2 ? 'defenders' : 'attackers') : t(o.winner === o.dealer ? 'landlord' : 'farmer')
-          }) : paused ? t('hostAway') : controlled ? t('controlAway') : t('turn', {
-            name: name(o.turn)
-          })}</strong><small>{!finished && !seats[o.turn]?.uid ? t('thinking') : tr ? t(o.seat % 2 === o.dealer % 2 ? 'defenders' : 'attackers') : meta(o.seat)}</small></div>
+ <section className="controls"><div className="my-chips"><span>{t('yourChips')}</span>{chips(o.seat)}</div>{finished?<div className="row"><strong>{t('winner',{name:tr?t(o.winner===o.dealer%2?'defenders':'attackers'):t(o.winner===o.dealer?'landlord':'farmer')})}</strong></div>:<TurnBanner o={o} name={name(o.turn)} paused={paused} controlled={controlled} offset={offset}/>}
  {finished ? <><p>{t('kitty')} {o.bottom.map(c => <PlayingCard key={c} id={c} mini />)}</p><strong>{tr ? o.matchEnd ? t('matchEnd') : '+' + o.score[o.winner] : o.score[o.seat]}</strong>{next && <button className="primary" onClick={next}>{t('next')}</button>}</> : <>
  <Hand cards={sorted} selected={selected} onChange={pick} />
  <small>{o.phase === 'bury' && active ? t('needBury', {

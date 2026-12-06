@@ -11,7 +11,7 @@ function start(o: Observation, difficulty: Difficulty, done: (a: Action) => void
     type: 'module'
   });
   const scale = navigator.hardwareConcurrency <= 4 ? .55 : 1,
-    ms = (difficulty === 'challenge' ? 280 : 100) * scale;
+    ms = (o.game==='xiangqi'?{normal:180,strong:800,challenge:1800}[difficulty]:difficulty === 'challenge' ? 280 : 100) * scale;
   let timer: ReturnType<typeof setTimeout> | undefined,
     closed = false,
     best: Action | undefined;

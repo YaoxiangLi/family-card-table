@@ -136,3 +136,10 @@ it('rejects expired joins and allows host cleanup', async () => {
   await assertFails(set(path('outside', 'joins/outside'), 'Guest'));
   await assertSucceeds(remove(path('host')));
 });
+
+it('allows a two-seat chess room and a versioned board move request',async()=>{
+  await env.clearDatabase();
+  await assertSucceeds(update(path('host'),{meta:{...meta,game:'xiangqi',options:{...meta.options,humans:2}},epoch:1,'slots/0':'host','players/host':player(0)}));
+  await assertSucceeds(update(path('host'),{'meta/status':'playing',board:{version:0,seats:[{uid:'host'},{bot:1}],public:'{}'},epoch:2}));
+  await assertSucceeds(set(path('host','requests/move1'),{requestId:'move1',playerUid:'host',seatIndex:0,expectedStateVersion:0,actionType:'move',payload:JSON.stringify({type:'move',from:54,to:45}),clientTimestamp:Date.now()}));
+});

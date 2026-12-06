@@ -197,3 +197,15 @@ test('four human seats reconnect and finish a Tractor hand', async ({
     await Promise.all(contexts.map(c => c.close()));
   }
 });
+
+test('chess practice shows a shared turn cue and answers a red pawn move',async({page})=>{
+  await page.goto('./');
+  await page.getByRole('button',{name:/中国象棋/}).click();
+  await page.getByRole('button',{name:'开桌',exact:true}).click();
+  await expect(page.locator('.square')).toHaveCount(90);
+  await expect(page.getByRole('timer')).toBeVisible();
+  await page.locator('.square').nth(54).click();
+  await page.locator('.square').nth(45).click();
+  await expect(page.locator('.chess-table')).toHaveAttribute('data-version','2');
+  await expect(page.locator('.my-turn')).toContainText('你');
+});
