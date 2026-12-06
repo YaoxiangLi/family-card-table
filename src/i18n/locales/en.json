@@ -140,5 +140,7 @@
   "seconds": "s",
   "secondsLeft": "{{n}} seconds left",
   "hintThinking": "Finding a move…",
-  "hintChoose": "Tap the highlighted destination to play the suggestion."
+  "hintChoose": "Tap the highlighted destination to play the suggestion.",
+  "watch": "Spectate",
+  "watchWait": "Waiting for this table to start."
 }

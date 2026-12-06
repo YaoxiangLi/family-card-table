@@ -235,3 +235,30 @@ test('two human chess players can request and accept a private hint',async({page
     }
   }finally{await ctx.close();}
 });
+
+test('joining an active room by numeric code opens a read-only live board',async({page,browser},info)=>{
+  test.skip(process.env.VITE_USE_EMULATOR!=='true'||info.project.name!=='desktop','Independent room identities');
+  await page.goto('./');
+  await page.getByRole('button',{name:/中国象棋/}).click();
+  await page.getByRole('button',{name:'亲友联机',exact:true}).click();
+  await page.getByRole('button',{name:'创建房间'}).click();
+  const code=page.locator('.room-code');await expect(code).toHaveText(/^\d{6}$/);
+  const number=await code.innerText();
+  await page.getByRole('button',{name:'开桌'}).click();
+  const ctx=await browser.newContext(),viewer=await ctx.newPage();
+  try{
+    await viewer.goto(new URL('./',page.url()).href);
+    const field=viewer.getByRole('textbox',{name:'房间号'});
+    await expect(field).toHaveAttribute('inputmode','numeric');
+    await field.fill(number);
+    await viewer.getByRole('button',{name:'加入',exact:true}).click();
+    await expect(viewer.locator('.room-strip')).toContainText('观战');
+    await expect(viewer.locator('.square:disabled')).toHaveCount(90);
+    await expect(viewer.getByRole('button',{name:'提示'})).toHaveCount(0);
+    await page.locator('.square').nth(54).click();
+    await page.locator('.square').nth(45).click();
+    await expect(viewer.locator('.chess-table')).not.toHaveAttribute('data-version','0');
+    await viewer.reload();
+    await expect(viewer.locator('.square:disabled')).toHaveCount(90);
+  }finally{await ctx.close();}
+});

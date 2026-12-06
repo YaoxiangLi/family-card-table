@@ -24,6 +24,7 @@ export default function App() {
     [game, pick] = useState<Game>('doudizhu'),
     [expectedGame, expectGame] = useState<Game>(),
     [settings, show] = useState(false);
+  const [watching,setWatching]=useState(new URLSearchParams(location.search).get('watch')==='1');
   const [nickname, name] = useState(localStorage.getItem('table.nickname') ?? ''),
     [opts, options] = useState<Options>(),
     [seats, seat] = useState<Seat[]>([]),
@@ -32,10 +33,10 @@ export default function App() {
   useEffect(() => {
     if (configured) void identity().catch(() => undefined);
   }, []);
-  function join(c: string, expected?: Game) {
-    expectGame(expected);
+  function join(c: string, expected?: Game, watch=false) {
+    setWatching(watch);expectGame(expected);
     setCode(c);
-    history.replaceState(null, '', '?room=' + encodeURIComponent(c));
+    history.replaceState(null, '', '?room=' + encodeURIComponent(c)+(watch?'&watch=1':''));
     go('room');
     fail('');
   }
@@ -79,8 +80,8 @@ export default function App() {
  {page === 'home' && <Home pick={g => {
       pick(g);
       go('setup');
-    }} join={join} />}
- {page === 'setup' && <fieldset disabled={busy}><Setup join={code => join(code, game)} game={game} begin={begin} back={home} /></fieldset>}
+    }} join={(code,watch)=>join(code,undefined,watch)} />}
+ {page === 'setup' && <fieldset disabled={busy}><Setup join={(code,watch)=>join(code,game,watch)} game={game} begin={begin} back={home} /></fieldset>}
  {page === 'practice' && opts && <Practice game={game} seats={seats} leave={home} rules={opts.rules} difficulty={opts.difficulty} />}
- {page === 'room' && <Room expectedGame={expectedGame} code={code} nickname={display} leave={home} />}</>;
+ {page === 'room' && <Room watchOnly={watching} expectedGame={expectedGame} code={code} nickname={display} leave={home} />}</>;
 }

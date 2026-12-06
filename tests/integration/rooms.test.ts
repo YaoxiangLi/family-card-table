@@ -143,3 +143,14 @@ it('allows a two-seat chess room and a versioned board move request',async()=>{
   await assertSucceeds(update(path('host'),{'meta/status':'playing',board:{version:0,seats:[{uid:'host'},{bot:1}],public:'{}'},epoch:2}));
   await assertSucceeds(set(path('host','requests/move1'),{requestId:'move1',playerUid:'host',seatIndex:0,expectedStateVersion:0,actionType:'move',payload:JSON.stringify({type:'move',from:54,to:45}),clientTimestamp:Date.now()}));
 });
+
+it('lets spectators read only public play at a live numeric table',async()=>{
+  const numeric=(id:string,p:string)=>ref(database(env.authenticatedContext(id)),'rooms/012345/'+p);
+  await assertSucceeds(update(numeric('host',''),{meta,epoch:1,'slots/0':'host','players/host':player(0)}));
+  await assertSucceeds(update(numeric('host',''),{'meta/status':'playing',board:{version:0,seats:[{uid:'host'},{bot:1},{bot:2},{bot:3}],public:'{"turn":0}',names:[{nickname:'Host'},{bot:1},{bot:2},{bot:3}]},hostState:'secret','views/host':'private'}));
+  for(const field of ['board/public','board/names'])await assertSucceeds(get(numeric('viewer',field)));
+  for(const field of ['','board','board/seats','hostState','views/host','players','requests'])await assertFails(get(numeric('viewer',field)));
+  await assertFails(set(numeric('viewer','board/public'),'override'));
+  const req={requestId:'spectator',playerUid:'viewer',seatIndex:0,expectedStateVersion:0,actionType:'pass',payload:'{"type":"pass"}',clientTimestamp:now};
+  await assertFails(set(numeric('viewer','requests/spectator'),req));
+});

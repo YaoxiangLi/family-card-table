@@ -1,3 +1,4 @@
+import {Spectator} from './Spectator';
 import {playerCount} from '../games/common/types';
 import {roomError} from '../multiplayer/errors';
 import { useEffect, useRef, useState } from 'react';
@@ -11,11 +12,12 @@ import type { Seat } from './Table';
 import { arrange } from '../multiplayer/teams';
 import { Table } from './Table';
 export function Room({
-  expectedGame,
+  watchOnly,expectedGame,
   code,
   nickname,
   leave
 }: {
+  watchOnly?:boolean;
   expectedGame?: Game;
   code: string;
   nickname: string;
@@ -35,7 +37,7 @@ export function Room({
       if (active) set(v);
     }, e => {
       if (active) fail(e);
-    }, expectedGame).then(c => {
+    }, expectedGame,watchOnly).then(c => {
       if (active) client.current = c;else c.close();
     }).catch(e => {
       if (active) fail(roomError(e));
@@ -44,7 +46,7 @@ export function Room({
       active = false;
       client.current?.close();
     };
-  }, [code, arrivalName, expectedGame]);
+  }, [code, arrivalName, expectedGame,watchOnly]);
   function run(p: Promise<unknown> | undefined) {
     fail('');
     p?.catch(e => fail(roomError(e)));
@@ -55,7 +57,9 @@ export function Room({
     board = view?.board,
     paused = !!view && (!view.connected || !view.presence[view.meta.hostUid]);
   const error = err && <p role="alert">{t(err)}</p>;
-  if (o && board && view) return <>{error}<Table offset={view.offset} o={o} seats={board.seats} send={a => run(client.current?.send(a))} leave={leave} paused={paused} presence={view.presence} taken={view.taken} controlled={!!view.taken[view.uid]} next={host ? () => run(client.current?.next()) : undefined} />
+  const roomStrip=<div className="room-strip"><b>{t('code')} {code}</b><button className="soft" onClick={()=>run(navigator.clipboard.writeText(invite(code)).then(()=>copy(true)))}>{t(copied?'copied':'copy')}</button>{view?.spectator&&<span>{t('watch')}</span>}</div>;
+  if(view?.spectator)return <>{error}{roomStrip}<Spectator room={view} leave={leave}/></>;
+  if (o && board && view) return <>{error}{roomStrip}<Table offset={view.offset} o={o} seats={board.seats} send={a => run(client.current?.send(a))} leave={leave} paused={paused} presence={view.presence} taken={view.taken} controlled={!!view.taken[view.uid]} next={host ? () => run(client.current?.next()) : undefined} />
  <div className="actions">{host && Object.keys(view.players).filter(id => id !== view.uid && (!view.presence[id] || view.taken[id])).map(id => <button className="soft" key={id} onClick={() => run(client.current?.takeover(id, !view.taken[id]))}>{view.players[id].nickname} · {t(view.taken[id] ? 'restore' : 'takeover')}</button>)}{view.taken[view.uid] && <button onClick={() => run(client.current?.takeover(view.uid, false))}>{t('restore')}</button>}</div></>;
   let conflict = false,
     teams: Seat[] = [];

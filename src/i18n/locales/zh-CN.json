@@ -140,5 +140,7 @@
   "seconds": "秒",
   "secondsLeft": "剩余 {{n}} 秒",
   "hintThinking": "正在想棋…",
-  "hintChoose": "点击高亮的落点，采用这一步。"
+  "hintChoose": "点击高亮的落点，采用这一步。",
+  "watch": "观战",
+  "watchWait": "已进入观战席，开局后会自动显示牌桌。"
 }

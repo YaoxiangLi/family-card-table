@@ -1,3 +1,4 @@
+import {validRoomCode,newRoomCode} from './codes';
 import {TURN_MS} from '../games/common/clock';
 import {playerCount} from '../games/common/types';
 import { ref, set, get, onValue, onChildAdded, onDisconnect, push, remove, serverTimestamp, update } from 'firebase/database';
@@ -5,7 +6,7 @@ import { identity } from './firebase';
 import { arrange, type Players, type Player } from './teams';
 import { rng } from '../games/common/cards';
 import { createGame, apply, next } from '../games';
-import { getPlayerObservation, type Action, type Game, type State, type Observation } from '../games/common/types';
+import { getPlayerObservation, type Action, type Game, type State, type PublicState, type Observation } from '../games/common/types';
 import type { Options } from '../features/Setup';
 import type { Seat } from '../features/Table';
 import { thinkBot } from '../ai/worker';
@@ -28,6 +29,9 @@ interface Board {
 }
 export interface RoomView {
   offset:number;
+  spectator:boolean;
+  watched?:PublicState;
+  names?:Seat[];
   code: string;
   uid: string;
   meta: Meta;
@@ -47,7 +51,6 @@ interface Request {
   payload: string;
   clientTimestamp: number;
 }
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 export function invite(code: string) {
   const u = new URL(location.href);
@@ -62,7 +65,7 @@ export async function createRoom(game: Game, options: Options, nickname: string)
     uid
   } = await identity();
   for (let attempt = 0; attempt < 4; attempt++) {
-    const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), v => alphabet[v % alphabet.length]).join('');
+    const code = newRoomCode();
     const root = ref(db, 'rooms/' + code),
       now = Date.now();
     if ((await get(ref(db, 'rooms/' + code + '/meta'))).exists()) continue;
@@ -80,18 +83,22 @@ export async function createRoom(game: Game, options: Options, nickname: string)
       ready: true
     };
     if (game === 'tractor' && options.teams === 'choose') player.partner = options.partner;
-    await update(root, {
+    try { await update(root, {
       meta,
       epoch: 1,
       'slots/0': uid,
       ['players/' + uid]: player
     });
+    } catch(error){
+      if((await get(ref(db,'rooms/'+code+'/meta'))).exists())continue;
+      throw error;
+    }
     return code;
   }
   throw Error('failed');
 }
-export async function openRoom(code: string, nickname: string, notify: (view: RoomView) => void, fail: (id: string) => void, expectedGame?: Game) {
-  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) throw Error('failed');
+export async function openRoom(code: string, nickname: string, notify: (view: RoomView) => void, fail: (id: string) => void, expectedGame?: Game, watchOnly=false) {
+  if (!validRoomCode(code)) throw Error('failed');
   const {
       db,
       uid
@@ -107,12 +114,13 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
   }
   const host = meta.hostUid === uid;
   const existing = (await get(r('players/' + uid))).exists();
-  if (!existing) {
-    if (meta.status !== 'waiting') throw Error('failed');
-    if (!(await get(r('joins/' + uid))).exists()) await set(r('joins/' + uid), nickname);
+  let spectate=!existing&&(watchOnly||meta.status==='playing');
+  if (!existing&&!spectate&&!(await get(r('joins/'+uid))).exists()) {
+    try{await set(r('joins/'+uid),nickname);}
+    catch(e){if((await get(r('meta/status'))).val()==='playing')spectate=true;else throw e;}
   }
   const room: RoomView = {
-    offset:0,
+    offset:0,spectator:false,
     code,
     uid,
     meta,
@@ -250,6 +258,7 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
       board: {
         version: p.version,
         seats: a.seats,
+        names:a.seats.map(s=>s.uid?{nickname:s.nickname}:{bot:s.bot}),
         public: JSON.stringify(p)
       },
       ...extra
@@ -281,12 +290,21 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     }), () => fail('errMove'));
   }
   stops.push(onValue(ref(db,'/.info/serverTimeOffset'),snap=>{room.offset=Number(snap.val())||0;emit();}));
-  if (existing) listenMembers();else {
+  function observe(){
+    if(closed||member||room.spectator)return;
+    room.spectator=true;
+    watch('board/public',v=>{room.watched=v?JSON.parse(String(v)):undefined;});
+    watch('board/names',v=>{room.names=(v??[]) as Seat[];});
+    watch('meta',v=>{if(v)room.meta=v as Meta;});
+    stops.push(onValue(ref(db,'/.info/connected'),s=>{room.connected=s.val()===true;emit();}));
+    emit();
+  }
+  if (existing) listenMembers();else if(spectate)observe();else {
     stops.push(onValue(r('players/' + uid), snap => {
       if (snap.exists()) listenMembers();
     }));
     stops.push(onValue(r('joins/' + uid), async snap => {
-      if (!snap.exists() && !member && !closed && !(await get(r('players/' + uid))).exists()) fail('failed');
+      if (!snap.exists() && !member && !closed && !(await get(r('players/' + uid))).exists()) observe();
     }));
   }
   emit();

@@ -7,7 +7,7 @@
         ".write": "auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && !newData.exists() && !(root.child('rooms').child($room).child('meta').child('expiresAt').val() > now)",
         "meta": {
           ".read": "auth != null",
-          ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() == auth.uid && newData.child('status').val() == 'waiting' && $room.matches(/^[A-HJ-NP-Z2-9]{6}$/)) || (auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now))",
+          ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() == auth.uid && newData.child('status').val() == 'waiting' && ($room.matches(/^[A-HJ-NP-Z2-9]{6}$/) || $room.matches(/^[0-9]{6}$/))) || (auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now))",
           ".validate": "newData.hasChildren(['hostUid','status','createdAt','expiresAt','game','options'])",
           "hostUid": {
             ".validate": "newData.isString() && (!data.exists() || newData.val() == data.val())"
@@ -94,7 +94,11 @@
             }
           },
           "public": {
-            ".validate": "newData.isString()"
+            ".validate": "newData.isString()",
+            ".read": "auth != null && root.child('rooms').child($room).child('meta/expiresAt').val() > now"
+          },
+          "names": {
+            ".read": "auth != null && root.child('rooms').child($room).child('meta/expiresAt').val() > now"
           }
         },
         "hostState": {

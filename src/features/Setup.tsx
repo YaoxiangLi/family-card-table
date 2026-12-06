@@ -16,7 +16,7 @@ export function Setup({
   begin,
   join
 }: {
-  join: (c: string) => void;
+  join: (c: string,watch?:boolean) => void;
   game: Game;
   back: () => void;
   begin: (online: boolean, options: Options) => void;

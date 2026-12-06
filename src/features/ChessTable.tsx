@@ -10,11 +10,11 @@ import {startingChips} from '../games/common/chips';
 import type {Seat} from './Table';
 
 const glyphs=['','帥仕相傌俥炮兵','將士象馬車砲卒'];
-export function ChessTable({o,seats,send,leave,next,paused,controlled,offset}:{o:Observation;seats:Seat[];send:(a:Action)=>void;leave:()=>void;next?:()=>void;paused:boolean;controlled:boolean;offset:number}){
+export function ChessTable({o,seats,send,leave,next,paused,controlled,offset,spectating=false}:{spectating?:boolean;o:Observation;seats:Seat[];send:(a:Action)=>void;leave:()=>void;next?:()=>void;paused:boolean;controlled:boolean;offset:number}){
   const {t}=useTranslation(),c=o.chess!;
   const [selection,select]=useState<{version:number,square:number}>();
   const selected=selection?.version===o.version?selection.square:undefined;
-  const active=!paused&&!controlled&&o.turn===o.seat&&o.phase==='play';
+  const active=!spectating&&!paused&&!controlled&&o.turn===o.seat&&o.phase==='play';
   const legal=useMemo(()=>active?moves(c.board,o.turn):[],[active,c.board,o.turn]);
   const cancelHint=useRef<(()=>void)|undefined>();
   const [hint,setHint]=useState<{version:number;move?:ChessMove;error?:boolean}>();
@@ -32,7 +32,7 @@ export function ChessTable({o,seats,send,leave,next,paused,controlled,offset}:{o
     },()=>setHint({version,error:true}));
   }
   const color=(s:number)=>t(s?'blackSide':'redSide');
-  const name=(s:number)=>s===o.seat?t('you'):seats[s]?.nickname||t('ai',{n:s+1});
+  const name=(s:number)=>!spectating&&s===o.seat?t('you'):seats[s]?.nickname||t('ai',{n:s+1});
   function pick(i:number,m?:ChessMove){
     if(!active)return;
     cancelHint.current?.();setHint(undefined);
@@ -41,7 +41,7 @@ export function ChessTable({o,seats,send,leave,next,paused,controlled,offset}:{o
   }
   const player=(s:number)=><div className={'chess-player '+(o.turn===s?'current':'')}><b>{name(s)} · {color(s)}</b><ChipBalance owner={name(s)} balance={o.chips?.[s]??startingChips} delta={o.phase==='finished'?o.score[s]:0}/></div>;
   return <main className="table chess-table" data-version={o.version}><header className="table-head"><button aria-label={t('leave')} onClick={()=>{if(confirm(t('confirmLeave')))leave();}}><LogOut size={18}/></button><strong>{t('xiangqi')}</strong><small>{t('round',{n:o.round})}</small></header>
-    {o.phase==='finished'?<div className="turn-banner"><strong>{o.winner<0?t('draw'):t('winner',{name:color(o.winner)})}</strong>{next&&<button className="primary" onClick={next}>{t('next')}</button>}</div>:<TurnBanner o={o} name={name(o.turn)} offset={offset} paused={paused} controlled={controlled}/>}
+    {o.phase==='finished'?<div className="turn-banner"><strong>{o.winner<0?t('draw'):t('winner',{name:color(o.winner)})}</strong>{next&&<button className="primary" onClick={next}>{t('next')}</button>}</div>:<TurnBanner spectating={spectating} o={o} name={name(o.turn)} offset={offset} paused={paused} controlled={controlled}/>}
     {player(1-o.seat)}
     <div className="chessboard">
       <svg className="chess-lines" viewBox="0 0 90 100" aria-hidden="true">
@@ -56,6 +56,6 @@ export function ChessTable({o,seats,send,leave,next,paused,controlled,offset}:{o
         return <button key={i} className={'square '+(m?'target ':'')+(selected===i?'picked ':'')+(last?'last-square ':'')+(currentHint?.move?.to===i?'hint-target':'')} aria-label={String.fromCharCode(97+i%9)+(10-Math.floor(i/9))+' '+(p?t('piece'+Math.abs(p))+' '+color(p>0?0:1):'')} aria-pressed={selected===i} onClick={()=>pick(i,m)} disabled={!active}>{p!==0&&<span className={'stone '+(p>0?'red-stone':'')}>{glyph}</span>}</button>;
       })}
     </div>{player(o.seat)}
-    {o.phase==='play'&&<div className="chess-hints"><button className="soft" disabled={!active||pending} onClick={requestHint}><Lightbulb size={17}/>{t(pending?'hintThinking':'hint')}</button>
+    {!spectating&&o.phase==='play'&&<div className="chess-hints"><button className="soft" disabled={!active||pending} onClick={requestHint}><Lightbulb size={17}/>{t(pending?'hintThinking':'hint')}</button>
       <span role="status">{currentHint?.error?t('errMove'):currentHint?.move?t('hintChoose'):''}</span></div>}{o.phase==='play'&&checked(c.board,o.turn)&&<b className="check-alert">{t('check')}</b>}</main>;
 }
