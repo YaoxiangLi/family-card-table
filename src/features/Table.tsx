@@ -1,3 +1,4 @@
+import {CardFlight} from '../components/CardFlight';
 import {useGameSounds} from '../audio/useGameSounds';
 import {AdvancedCardHints} from './chessHints';
 import {TractorTrick} from '../components/TractorTrick';
@@ -60,6 +61,7 @@ export function Table({
   const name = (s: number) => s === o.seat ? t('you') : seats[s]?.nickname || t('ai', {
     n: seats[s]?.bot ?? s + 1
   });
+  const identified=(s:number)=> s!==o.seat&&seats.filter(seat=>seat.nickname&&seat.nickname===seats[s]?.nickname).length>1 ? name(s)+' · '+t('seat',{n:s+1}) : name(s);
   const selectionScope = tr ? [o.round,o.phase,o.tricks,o.trick[0]?.cards.join(','),o.ownHand.join(',')].join('/') : o.version;
   useEffect(() => { pick([]); }, [selectionScope]);
   useEffect(() => {
@@ -95,14 +97,14 @@ export function Table({
         })}</small></header><div className="stats">{tr ? <><span>{t('trump')} {(o.phase==='declare'&&!o.strength)?t('undecided'):suitSymbol[o.trump] ?? t('noTrump')}</span><span>{t('level')} {rankLabel[o.level]}</span><span>{t('score')} {o.points[1 - o.dealer % 2]}</span></> : <span>{t('multiplier')} ×{o.multiplier * Math.max(1, o.bid)}</span>}<span>{t(o.phase)}</span></div>
  {!tr && o.bottom.length > 0 && <div className="contract-strip"><small>{t('kitty')}</small>{o.bottom.map(c => <PlayingCard id={c} key={c} mini />)}</div>}
  {tr && <div className="contract-strip"><small>{t('defenders')} · {rankLabel[o.levels[o.dealer % 2]]} · {o.points[o.dealer % 2]}</small><small>{t('attackers')} · {rankLabel[o.levels[1 - o.dealer % 2]]} · {o.points[1 - o.dealer % 2]}</small></div>}
- <section className={'arena seats' + seats.length}>{seats.map((s, i) => {
+ <section className={'arena seats' + seats.length}><CardFlight state={o} seat={o.seat}/>{seats.map((s, i) => {
         if (i === o.seat) return null;
         const rel = (i - o.seat + seats.length) % seats.length;
         return <div key={i} className={'seat pos' + rel + (o.turn === i && !finished ? ' current' : '')}>{s.uid && !taken[s.uid] ? <UserRound /> : <Bot />}<strong>{name(i)}</strong>{chips(i)}<small>{s.uid && presence && !presence[s.uid] ? t('offline') : meta(i)}</small><span className="back-count">▧ {o.counts[i]}</span></div>;
       })}
  {tr && <div className="home-seat"><UserRound size={15}/><strong>{t('you')}</strong>{chips(o.seat)}</div>}
- {tr ? (o.phase==='play'||finished) ? <TractorTrick state={o} name={name}/> :
- <div className="contract-center"><strong>{t(o.phase)}</strong>{o.phase==='declare' ? o.declarations.slice(-1).map(d=><div key={d.seat}><small>{name(d.seat)}</small>{d.cards.map(c=><PlayingCard key={c} id={c} mini/>)}</div>) : <small>{t('dealer')} · {name(o.dealer)}</small>}</div>
+ {tr ? (o.phase==='play'||finished) ? <TractorTrick state={o} name={identified}/> :
+ <div className="contract-center"><strong>{t(o.phase)}</strong>{o.lastDeclarationPass!==undefined&&<small role="status">{t('declinedTrump',{name:identified(o.lastDeclarationPass)})}</small>}{o.phase==='declare' ? o.declarations.slice(-1).map(d=><div key={d.seat}><small>{name(d.seat)}</small>{d.cards.map(c=><PlayingCard key={c} id={c} mini/>)}</div>) : <small>{t('dealer')} · {name(o.dealer)}</small>}</div>
  : <div className="center"><small>{t('played')}</small>{(o.trick.length ? o.trick : o.last).map((p, i) => <motion.div className="played" key={p.cards.join(',') + i} initial={reduced ? false : {
           opacity: .5,
           y: 4

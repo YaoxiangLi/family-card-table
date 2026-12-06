@@ -160,3 +160,26 @@
   background-color:#fff0bd;transform:translateY(-3px);
   box-shadow:inset 0 -3px #956d29,0 2px 3px #10251c42;
 }
+
+.card-flight {position:absolute;inset:0;pointer-events:none;z-index:3;animation:flight-end 760ms linear forwards}
+.card-flight i {position:absolute;left:calc(50% - 11px);top:calc(50% - 16px);width:22px;height:32px;
+  border:2px solid #eee3c9;border-radius:4px;background:repeating-linear-gradient(45deg,#733d38 0 2px,#a46155 2px 4px);
+  box-shadow:0 2px 4px #0004;opacity:0;animation:deal-flight 400ms ease-out both}
+.card-flight i:nth-child(4n+1){--dx:-440%;--dy:0%}
+.card-flight i:nth-child(4n+2){--dx:0%;--dy:-180%}
+.card-flight i:nth-child(4n+3){--dx:440%;--dy:0%}
+.card-flight i:nth-child(4n){--dx:0%;--dy:180%}
+.card-flight.bury {--bury-x:0%;--bury-y:180%}
+.card-flight.bury.from-1 {--bury-x:440%;--bury-y:0%}
+.card-flight.bury.from-2 {--bury-y:-180%}
+.card-flight.bury.from-3 {--bury-x:-440%;--bury-y:0%}
+.card-flight.bury i {animation-name:bury-flight}
+@keyframes deal-flight {0%{opacity:0;transform:scale(.8)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(9deg)}}
+@keyframes bury-flight {0%{opacity:0;transform:translate(var(--bury-x),var(--bury-y)) rotate(-12deg)}25%{opacity:1}90%{opacity:1;transform:translateY(0) scale(.82)}100%{opacity:0}}
+@keyframes flight-end {to{visibility:hidden}}
+.trick-play.took-trick {border-radius:5px;outline:1px solid #e3c787;background:#f4d78b18}
+.last-trick-result {font-size:12px;text-align:center;color:#f1dcae}
+@media(prefers-reduced-motion:reduce){.card-flight {display:none}}
+.seats3 .card-flight.deal i:nth-child(3n+1){--dx:-440%;--dy:-100%}
+.seats3 .card-flight.deal i:nth-child(3n+2){--dx:440%;--dy:-100%}
+.seats3 .card-flight.deal i:nth-child(3n){--dx:0%;--dy:180%}

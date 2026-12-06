@@ -52,3 +52,22 @@ it('preserves secondary tractor runs when following long leads under the new hou
   expect(follows(hand,fastFollow(hand,lead,contract),lead,contract)).toBe(true);
   expect(follows(hand,doubles(0,1,4,7),lead,{...contract,rules:{tractorFollow:'longest'}})).toBe(true);
 });
+
+it('keeps the last passer through contract settlement and the last winner through the next lead',async()=>{
+  const {createGame,apply}=await import('../../src/games');
+  let state=createGame('tractor',128);
+  for(let seat=0;seat<4;seat++){
+    state=apply(state,seat,{type:'pass'});
+    expect(state.pub.lastDeclarationPass).toBe(seat);
+  }
+  expect(state.pub.phase).toBe('bury');
+  state=apply(state,0,{type:'bury',cards:state.hands[0].slice(0,8)});
+  state.hands=[[3,4],[7,8],[1,2],[6,5]];
+  for(let seat=0;seat<4;seat++)state=apply(state,seat,{type:'play',cards:[state.hands[seat][0]]});
+  expect(state.pub.lastTrickWinner).toBe(1);
+  expect(state.pub.turn).toBe(1);
+  expect(state.pub.tricks).toBe(1);
+  state=apply(state,1,{type:'play',cards:[8]});
+  expect(state.pub.lastTrickWinner).toBe(1);
+  expect(state.pub.turn).toBe(2);
+});

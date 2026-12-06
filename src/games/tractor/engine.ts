@@ -53,8 +53,12 @@ export function applyMove(state: State, seat: number, a: Action) {
         cards: a.cards
       });
       if (p.round === 1) p.dealer = seat;
+      delete p.lastDeclarationPass;
       p.passes = 0;
-    } else p.passes++;
+    } else {
+      p.lastDeclarationPass=seat;
+      p.passes++;
+    }
     p.turn = (seat + 1) % 4;
     if (p.passes >= (p.strength ? 3 : 4)) {
       p.turn = p.dealer;
@@ -81,6 +85,7 @@ export function applyMove(state: State, seat: number, a: Action) {
       const win = winningSeat(p.trick, p);
       p.points[win % 2] += points(p.trick.flatMap(x => x.cards));
       p.tricks++;
+      p.lastTrickWinner=win;
       p.last = p.trick;
       p.trick = [];
       p.turn = win;

@@ -161,5 +161,7 @@
   "advancedCardHints": "Advanced card hints",
   "roomMissing": "This room number was not found.",
   "roomExpired": "This table has expired. Start a new room.",
-  "moveExpired": "The turn has changed. Choose a move for the current turn."
+  "moveExpired": "The turn has changed. Choose a move for the current turn.",
+  "trickResult": "Trick {{n}} · {{name}} took {{points}} points",
+  "declinedTrump": "{{name}} passed on declaring"
 }

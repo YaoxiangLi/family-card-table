@@ -2,7 +2,16 @@ import {wizard} from './wizard';
 import { type Action, type Difficulty, type Observation, type State, getPlayerObservation } from '../games/common/types';
 export function thinkBot(state: State, difficulty: Difficulty, done: (a: Action) => void, onError: () => void) {
   const o = getPlayerObservation(state, state.pub.turn);
-  return start(o, difficulty, done, onError, difficulty === 'challenge' ? state : undefined);
+  const delay=o.game!=='tractor'?0:o.phase==='declare'||o.phase==='bury'?1100:o.phase==='play'&&!o.trick.length?1200:0;
+  let timer: ReturnType<typeof setTimeout>|undefined;
+  const started=performance.now();
+  const finish=(action:Action)=>{
+    const remaining=delay-(performance.now()-started);
+    if(remaining>0)timer=setTimeout(()=>done(action),remaining);
+    else done(action);
+  };
+  const stop=start(o, difficulty, finish, onError, difficulty === 'challenge' ? state : undefined);
+  return ()=>{clearTimeout(timer);stop();};
 }
 export function think(o: Observation, difficulty: Difficulty, done: (a: Action) => void, onError: () => void) {
   return start(o,difficulty,done,onError);

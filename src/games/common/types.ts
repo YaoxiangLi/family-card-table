@@ -74,6 +74,8 @@ export interface PublicState {
   levels: number[];
   strength: number;
   declarations: Play[];
+  lastDeclarationPass?: number;
+  lastTrickWinner?: number;
   trick: Play[];
   history: Play[];
   last: Play[];
