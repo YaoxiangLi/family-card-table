@@ -1,3 +1,5 @@
+import {ChipBalance} from '../components/ChipBalance';
+import {startingChips,chipChanges} from '../games/common/chips';
 import { useEffect, useState } from 'react';
 import { Bot, UserRound, LogOut, Lightbulb, ArrowUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -68,6 +70,8 @@ export function Table({
     cards: selected
   };
   const sorted = [...o.ownHand].sort((a, b) => (bySuit ? suit(a) - suit(b) : tr ? lane(b, o) - lane(a, o) : 0) || (tr ? height(b, o) - height(a, o) : power(b) - power(a)) || a - b);
+  const changes=chipChanges(o);
+  const chips=(seat:number)=><ChipBalance owner={name(seat)} balance={o.chips?.[seat]??startingChips} delta={changes[seat]}/>;
   const meta = (s: number) => tr ? s % 2 === o.seat % 2 ? t('partner') : t('opponent') : o.phase === 'bid' ? '' : t(s === o.dealer ? 'landlord' : 'farmer');
   return <main className="table" data-version={o.version}><header className="table-head"><button aria-label={t('leave')} onClick={() => {
         if (confirm(t('confirmLeave'))) leave();
@@ -79,7 +83,7 @@ export function Table({
  <section className={'arena seats' + seats.length}>{seats.map((s, i) => {
         if (i === o.seat) return null;
         const rel = (i - o.seat + seats.length) % seats.length;
-        return <div key={i} className={'seat pos' + rel + (o.turn === i && !finished ? ' current' : '')}>{s.uid && !taken[s.uid] ? <UserRound /> : <Bot />}<strong>{name(i)}</strong><small>{s.uid && presence && !presence[s.uid] ? t('offline') : meta(i)}</small><span className="back-count">▧ {o.counts[i]}</span></div>;
+        return <div key={i} className={'seat pos' + rel + (o.turn === i && !finished ? ' current' : '')}>{s.uid && !taken[s.uid] ? <UserRound /> : <Bot />}<strong>{name(i)}</strong>{chips(i)}<small>{s.uid && presence && !presence[s.uid] ? t('offline') : meta(i)}</small><span className="back-count">▧ {o.counts[i]}</span></div>;
       })}
  <div className="center"><small>{tr ? t('trick', {
             n: o.tricks + (finished ? 0 : 1)
@@ -90,7 +94,7 @@ export function Table({
           opacity: 1,
           y: 0
         }}><span>{name(p.seat)}</span><div>{p.cards.map(c => <PlayingCard id={c} key={c} mini />)}</div></motion.div>)}</div></section>
- <section className="controls"><div className="row"><strong>{finished ? t('winner', {
+ <section className="controls"><div className="my-chips"><span>{t('yourChips')}</span>{chips(o.seat)}</div><div className="row"><strong>{finished ? t('winner', {
             name: tr ? t(o.winner === o.dealer % 2 ? 'defenders' : 'attackers') : t(o.winner === o.dealer ? 'landlord' : 'farmer')
           }) : paused ? t('hostAway') : controlled ? t('controlAway') : t('turn', {
             name: name(o.turn)

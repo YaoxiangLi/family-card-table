@@ -118,5 +118,7 @@
   "wrongGame": "此房间正在玩另一款游戏，可从首页输入房间号加入。",
   "databaseDenied": "Firebase 拒绝了房间访问。请房主核对 Realtime Database 已发布的安全规则。",
   "networkFailed": "无法连接 Firebase，请检查网络后重试。",
-  "authenticationFailed": "Firebase 登录失败，请核对匿名登录和 Web 应用配置。"
+  "authenticationFailed": "Firebase 登录失败，请核对匿名登录和 Web 应用配置。",
+  "yourChips": "我的筹码",
+  "chipBalance": "{{owner}} · {{n}} 枚筹码 {{delta}}"
 }

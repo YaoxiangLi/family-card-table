@@ -1,3 +1,4 @@
+import {startingChips} from './chips';
 import { dealCards } from './cards';
 import { defaults, type Game, type State, type Rules } from './types';
 export function initial(game: Game, seed: number, rules: Rules = defaults): State {
@@ -30,6 +31,7 @@ export function initial(game: Game, seed: number, rules: Rules = defaults): Stat
       tricks: 0,
       points: [0, 0],
       score: Array(count).fill(0),
+      chips: Array(count).fill(startingChips),
       counts: deal.hands.map(h => h.length),
       winner: -1,
       bottom: [],

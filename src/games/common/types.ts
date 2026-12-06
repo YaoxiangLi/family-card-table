@@ -77,6 +77,7 @@ export interface PublicState {
   points: number[];
   score: number[];
   counts: number[];
+  chips?: number[];
   winner: number;
   bottom: number[];
   rules: Rules;
