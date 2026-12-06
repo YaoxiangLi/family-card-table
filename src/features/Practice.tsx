@@ -1,3 +1,4 @@
+import {PracticeBroadcast} from './PracticeBroadcast';
 import {TURN_MS} from '../games/common/clock';
 import {practiceChips} from './practiceChips';
 import {chipChanges} from '../games/common/chips';
@@ -14,6 +15,7 @@ function practice(game: Game, rules: Rules, seats:Seat[]) {
   let cache: ReturnType<typeof practiceChips> | undefined;
   try { cache=practiceChips(game,seats,localStorage); state.pub.chips=cache.balances(); } catch { cache=undefined; }
   return {
+    publicView: () => state.pub,
     bot: (difficulty: Difficulty, done: (a: Action)=>void, fail: ()=>void)=>thinkBot(state,difficulty,done,fail),
     view: (seat: number) => getPlayerObservation(state, seat),
     move: (seat: number, a: Action) => {
@@ -65,7 +67,7 @@ export function Practice({
       stop?.();
     };
   }, [o, client, difficulty]);
-  return <>{error && <p role="alert">{t('errMove')}</p>}<Table o={o} seats={seats} send={a => move(0, a)} leave={leave} next={() => {
+  return <><PracticeBroadcast state={client.publicView()} seats={seats} difficulty={difficulty}/>{error && <p role="alert">{t('errMove')}</p>}<Table o={o} seats={seats} send={a => move(0, a)} leave={leave} next={() => {
       client.again();
       set(client.view(0));
     }} /></>;

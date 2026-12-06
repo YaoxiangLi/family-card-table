@@ -225,6 +225,10 @@ test('two human chess players can request and accept a private hint',async({page
     await page.getByRole('button',{name:'开桌'}).click();
     let version=0;
     for(const [actor,other] of [[page,guest],[guest,page]]){
+      await expect(actor.getByRole('button',{name:'提示',exact:true})).toHaveCount(0);
+      await actor.getByRole('button',{name:'设置',exact:true}).click();
+      await actor.getByRole('checkbox',{name:'显示我方象棋提示'}).check();
+      await actor.getByRole('button',{name:'设置',exact:true}).click();
       await actor.getByRole('button',{name:'提示',exact:true}).click();
       await expect(actor.locator('.hint-target')).toBeVisible({timeout:12000});
       await expect(actor.locator('.chess-table')).toHaveAttribute('data-version',String(version));
@@ -242,7 +246,7 @@ test('joining an active room by numeric code opens a read-only live board',async
   await page.getByRole('button',{name:/中国象棋/}).click();
   await page.getByRole('button',{name:'亲友联机',exact:true}).click();
   await page.getByRole('button',{name:'创建房间'}).click();
-  const code=page.locator('.room-code');await expect(code).toHaveText(/^\d{6}$/);
+  const code=page.locator('.room-code');await expect(code).toHaveText(/^\d{4}$/);
   const number=await code.innerText();
   await page.getByRole('button',{name:'开桌'}).click();
   const ctx=await browser.newContext(),viewer=await ctx.newPage();
@@ -260,5 +264,24 @@ test('joining an active room by numeric code opens a read-only live board',async
     await expect(viewer.locator('.chess-table')).not.toHaveAttribute('data-version','0');
     await viewer.reload();
     await expect(viewer.locator('.square:disabled')).toHaveCount(90);
+  }finally{await ctx.close();}
+});
+
+test('a solo practice move reaches a spectator joining by four-digit code',async({page,browser},info)=>{
+  test.skip(process.env.VITE_USE_EMULATOR!=='true'||info.project.name!=='desktop','Independent emulator clients');
+  await page.goto('./');
+  await page.getByRole('button',{name:/中国象棋/}).click();
+  await page.getByRole('button',{name:'开桌',exact:true}).click();
+  const number=page.getByTestId('practice-code');
+  await expect(number).toHaveText(/^\d{4}$/);
+  const ctx=await browser.newContext(),guest=await ctx.newPage();
+  try{
+    await guest.goto(page.url());
+    await guest.getByRole('textbox',{name:'房间号'}).fill(await number.innerText());
+    await guest.getByRole('button',{name:'加入',exact:true}).click();
+    await expect(guest.locator('.square:disabled')).toHaveCount(90);
+    await page.locator('.square').nth(54).click();
+    await page.locator('.square').nth(45).click();
+    await expect(guest.locator('.chess-table')).toHaveAttribute('data-version','2');
   }finally{await ctx.close();}
 });

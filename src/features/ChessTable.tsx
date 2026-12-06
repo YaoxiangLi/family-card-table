@@ -1,4 +1,5 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {ChessHints} from './chessHints';
+import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {think} from '../ai/worker';
 import {Lightbulb,LogOut} from 'lucide-react';
@@ -13,21 +14,24 @@ const glyphs=['','帥仕相傌俥炮兵','將士象馬車砲卒'];
 export function ChessTable({o,seats,send,leave,next,paused,controlled,offset,spectating=false}:{spectating?:boolean;o:Observation;seats:Seat[];send:(a:Action)=>void;leave:()=>void;next?:()=>void;paused:boolean;controlled:boolean;offset:number}){
   const {t}=useTranslation(),c=o.chess!;
   const [selection,select]=useState<{version:number,square:number}>();
-  const selected=selection?.version===o.version?selection.square:undefined;
+  const hints=useContext(ChessHints);
+  
   const active=!spectating&&!paused&&!controlled&&o.turn===o.seat&&o.phase==='play';
   const legal=useMemo(()=>active?moves(c.board,o.turn):[],[active,c.board,o.turn]);
   const cancelHint=useRef<(()=>void)|undefined>();
   const [hint,setHint]=useState<{version:number;move?:ChessMove;error?:boolean}>();
-  useEffect(()=>()=>{cancelHint.current?.();cancelHint.current=undefined;},[o.version,active]);
-  const currentHint=active&&hint?.version===o.version?hint:undefined;
+  useEffect(()=>()=>{cancelHint.current?.();cancelHint.current=undefined;},[o.version,active,hints]);
+  useEffect(()=>{if(!hints){setHint(undefined);}},[hints]);
+  const currentHint=hints&&active&&hint?.version===o.version?hint:undefined;
+  const selected=currentHint?.move?.from??(selection?.version===o.version?selection.square:undefined);
   const pending=!!currentHint&&!currentHint.move&&!currentHint.error;
   function requestHint(){
-    if(!active||pending)return;
+    if(!hints||!active||pending)return;
     const version=o.version;
     setHint({version});
     cancelHint.current=think(o,'challenge',action=>{
       if(action.type!=='move')return;
-      select({version,square:action.from});
+
       setHint({version,move:action});
     },()=>setHint({version,error:true}));
   }
@@ -56,6 +60,6 @@ export function ChessTable({o,seats,send,leave,next,paused,controlled,offset,spe
         return <button key={i} className={'square '+(m?'target ':'')+(selected===i?'picked ':'')+(last?'last-square ':'')+(currentHint?.move?.to===i?'hint-target':'')} aria-label={String.fromCharCode(97+i%9)+(10-Math.floor(i/9))+' '+(p?t('piece'+Math.abs(p))+' '+color(p>0?0:1):'')} aria-pressed={selected===i} onClick={()=>pick(i,m)} disabled={!active}>{p!==0&&<span className={'stone '+(p>0?'red-stone':'')}>{glyph}</span>}</button>;
       })}
     </div>{player(o.seat)}
-    {!spectating&&o.phase==='play'&&<div className="chess-hints"><button className="soft" disabled={!active||pending} onClick={requestHint}><Lightbulb size={17}/>{t(pending?'hintThinking':'hint')}</button>
+    {hints&&!spectating&&o.phase==='play'&&<div className="chess-hints"><button className="soft" disabled={!active||pending} onClick={requestHint}><Lightbulb size={17}/>{t(pending?'hintThinking':'hint')}</button>
       <span role="status">{currentHint?.error?t('errMove'):currentHint?.move?t('hintChoose'):''}</span></div>}{o.phase==='play'&&checked(c.board,o.turn)&&<b className="check-alert">{t('check')}</b>}</main>;
 }

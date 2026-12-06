@@ -154,3 +154,14 @@ it('lets spectators read only public play at a live numeric table',async()=>{
   const req={requestId:'spectator',playerUid:'viewer',seatIndex:0,expectedStateVersion:0,actionType:'pass',payload:'{"type":"pass"}',clientTimestamp:now};
   await assertFails(set(numeric('viewer','requests/spectator'),req));
 });
+
+it('shares the practice snapshot without granting a watcher a seat or write access',async()=>{
+  const at=(id:string,p:string)=>ref(database(env.authenticatedContext(id)),'rooms/0042/'+p);
+  await assertSucceeds(update(at('host',''),{meta:{...meta,practice:true},epoch:1,'slots/0':'host','players/host':player(0)}));
+  await assertSucceeds(set(at('host','broadcast'),{public:'{"turn":1}',names:[{nickname:'Host'},{bot:1}]}));
+  await assertSucceeds(get(at('viewer','broadcast')));
+  await assertFails(remove(at('viewer','broadcast')));
+  await assertFails(set(at('viewer','joins/viewer'),'Viewer'));
+  await assertFails(get(at('viewer','views/host')));
+  await assertFails(remove(at('viewer','')));
+});

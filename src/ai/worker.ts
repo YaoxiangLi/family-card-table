@@ -9,7 +9,8 @@ export function think(o: Observation, difficulty: Difficulty, done: (a: Action) 
 }
 function start(o: Observation, difficulty: Difficulty, done: (a: Action) => void, onError: () => void, state?: State) {
   if(o.game==='xiangqi' && o.chess && difficulty==='challenge'){
-    const ms=navigator.hardwareConcurrency<=4?2400:3600;
+    const mobile=navigator.hardwareConcurrency<=4;
+    const ms=state ? (mobile?2400:3600) : (mobile?4000:6000);
     return wizard(o,ms,done,()=>nativeWorker(o,difficulty,done,onError));
   }
   return nativeWorker(o,difficulty,done,onError,state);

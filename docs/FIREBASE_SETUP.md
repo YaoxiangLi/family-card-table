@@ -12,3 +12,5 @@ Emulator 本地使用 demo-family-table 项目、RTDB 9000、Auth 9099。CI 工�
 [匿名身份验证](https://firebase.google.com/docs/auth/web/anonymous-auth) · [RTDB 安全规则](https://firebase.google.com/docs/database/security) · [逐连接 presence](https://firebase.google.com/docs/database/web/offline-capabilities) · [Vite 静态部署](https://vite.dev/guide/static-deploy)
 
 若旧房间可以创建、唯独象棋被拒绝，请在 Realtime Database → Rules 对照最新仓库规则。meta/game 白名单应包含 xiangqi，board/seats 接受两人棋桌，actionType 接受 move。发布完整规则后用两个独立浏览器身份验证开房、加入和轮流走棋。GitHub Pages 工作流只部署网页，不修改生产 Firebase 权限。
+
+新版练习观战使用四位数字房间号和房间下的 broadcast 节点。更新网页后，在 Realtime Database → Rules 发布同一版本的 firebase/database.rules.json，才能创建新号并同步练习局面。

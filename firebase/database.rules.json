@@ -4,10 +4,10 @@
     ".write": false,
     "rooms": {
       "$room": {
-        ".write": "auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && !newData.exists() && !(root.child('rooms').child($room).child('meta').child('expiresAt').val() > now)",
+        ".write": "auth != null && data.child('meta/expiresAt').exists() && data.child('meta/expiresAt').val() <= now && !newData.exists()",
         "meta": {
           ".read": "auth != null",
-          ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() == auth.uid && newData.child('status').val() == 'waiting' && ($room.matches(/^[A-HJ-NP-Z2-9]{6}$/) || $room.matches(/^[0-9]{6}$/))) || (auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now))",
+          ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() == auth.uid && newData.child('status').val() == 'waiting' && ($room.matches(/^[0-9]{4}$/) || $room.matches(/^[A-HJ-NP-Z2-9]{6}$/) || $room.matches(/^[0-9]{6}$/))) || (auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now))",
           ".validate": "newData.hasChildren(['hostUid','status','createdAt','expiresAt','game','options'])",
           "hostUid": {
             ".validate": "newData.isString() && (!data.exists() || newData.val() == data.val())"
@@ -38,6 +38,9 @@
           },
           "$other": {
             ".validate": "false"
+          },
+          "practice": {
+            ".validate": "newData.val() == true"
           }
         },
         "players": {
@@ -70,7 +73,7 @@
           ".read": "auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid",
           "$uid": {
             ".read": "auth != null && auth.uid == $uid",
-            ".write": "(auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && !newData.exists()) || (auth != null && auth.uid == $uid && root.child('rooms').child($room).child('meta').child('status').val() == 'waiting' && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now && !data.exists())",
+            ".write": "(auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && !newData.exists()) || (auth != null && auth.uid == $uid && !root.child('rooms').child($room).child('meta/practice').exists() && root.child('rooms').child($room).child('meta').child('status').val() == 'waiting' && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now && !data.exists())",
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
           }
         },
@@ -168,6 +171,20 @@
           ".write": "(auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now && root.child('rooms').child($room).child('meta').child('status').val() == 'waiting') || (auth != null && !root.child('rooms').child($room).child('meta').exists() && newData.parent().child('meta/hostUid').val() == auth.uid)",
           "$slot": {
             ".validate": "$slot.matches(/^[0-3]$/) && newData.isString() && (!data.exists() || newData.val() == data.val()) && newData.parent().parent().child('players').child(newData.val()).exists()"
+          }
+        },
+        "broadcast": {
+          ".read": "auth != null && root.child('rooms').child($room).child('meta/practice').val() == true && root.child('rooms').child($room).child('meta/expiresAt').val() > now",
+          ".write": "auth != null && root.child('rooms').child($room).child('meta/practice').val() == true && root.child('rooms').child($room).child('meta/expiresAt').val() > now && root.child('rooms').child($room).child('meta/hostUid').val() == auth.uid",
+          ".validate": "newData.hasChildren(['public','names']) && newData.child('public').isString()",
+          "public": {
+            ".validate": "newData.isString()"
+          },
+          "names": {
+            ".validate": "newData.hasChild('0')"
+          },
+          "$other": {
+            ".validate": "false"
           }
         }
       }

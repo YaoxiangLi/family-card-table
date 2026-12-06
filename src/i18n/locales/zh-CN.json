@@ -142,5 +142,10 @@
   "hintThinking": "正在想棋…",
   "hintChoose": "点击高亮的落点，采用这一步。",
   "watch": "观战",
-  "watchWait": "已进入观战席，开局后会自动显示牌桌。"
+  "watchWait": "已进入观战席，开局后会自动显示牌桌。",
+  "chessHints": "显示我方象棋提示",
+  "practiceCode": "观战房间号",
+  "watchConnect": "正在连接观战房间…",
+  "watchUnavailable": "观战暂不可用",
+  "retryWatch": "重试"
 }

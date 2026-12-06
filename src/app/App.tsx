@@ -1,3 +1,4 @@
+import {ChessHints} from '../features/chessHints';
 import {playerCount} from '../games/common/types';
 import {roomError} from '../multiplayer/errors';
 import { useEffect, useState } from 'react';
@@ -24,6 +25,7 @@ export default function App() {
     [game, pick] = useState<Game>('doudizhu'),
     [expectedGame, expectGame] = useState<Game>(),
     [settings, show] = useState(false);
+  const [hints,setHints]=useState(localStorage.getItem('table.chessHints')==='true');
   const [watching,setWatching]=useState(new URLSearchParams(location.search).get('watch')==='1');
   const [nickname, name] = useState(localStorage.getItem('table.nickname') ?? ''),
     [opts, options] = useState<Options>(),
@@ -71,11 +73,11 @@ export default function App() {
       go('practice');
     }
   }
-  return <><nav><span className="brand"><Spade fill="currentColor" /><b>{t('brand')}</b><small>{t('wordmark')}</small></span><button aria-label={t('language')} onClick={() => void setLanguage(i18n.language === 'en' ? 'zh-CN' : 'en')}><Globe size={17} /> {t('switchLanguage')}</button><button aria-label={t('settings')} onClick={() => show(!settings)}><Settings size={19} /></button></nav>
+  return <ChessHints.Provider value={hints}><nav><span className="brand"><Spade fill="currentColor" /><b>{t('brand')}</b><small>{t('wordmark')}</small></span><button aria-label={t('language')} onClick={() => void setLanguage(i18n.language === 'en' ? 'zh-CN' : 'en')}><Globe size={17} /> {t('switchLanguage')}</button><button aria-label={t('settings')} onClick={() => show(!settings)}><Settings size={19} /></button></nav>
  {settings && <section className="panel mx-auto grid max-w-lg gap-3 p-4"><label>{t('language')}<select value={i18n.language} onChange={e => void setLanguage(e.target.value)}><option value="zh-CN">{t('chinese')}</option><option value="en">{t('english')}</option></select></label><label>{t('nickname')}<input value={nickname} disabled={page === 'room'} maxLength={24} onChange={e => {
           name(e.target.value);
           localStorage.setItem('table.nickname', e.target.value);
-        }} /></label><button className="soft" onClick={() => show(false)}>{t('back')}</button></section>}
+        }} /></label><label><input type="checkbox" checked={hints} onChange={e=>{setHints(e.target.checked);localStorage.setItem('table.chessHints',String(e.target.checked));}}/> {t('chessHints')}</label><button className="soft" onClick={() => show(false)}>{t('back')}</button></section>}
  {err && <p className="text-center" role="alert">{t(err)}</p>}
  {page === 'home' && <Home pick={g => {
       pick(g);
@@ -83,5 +85,5 @@ export default function App() {
     }} join={(code,watch)=>join(code,undefined,watch)} />}
  {page === 'setup' && <fieldset disabled={busy}><Setup join={(code,watch)=>join(code,game,watch)} game={game} begin={begin} back={home} /></fieldset>}
  {page === 'practice' && opts && <Practice game={game} seats={seats} leave={home} rules={opts.rules} difficulty={opts.difficulty} />}
- {page === 'room' && <Room watchOnly={watching} expectedGame={expectedGame} code={code} nickname={display} leave={home} />}</>;
+ {page === 'room' && <Room watchOnly={watching} expectedGame={expectedGame} code={code} nickname={display} leave={home} />}</ChessHints.Provider>;
 }

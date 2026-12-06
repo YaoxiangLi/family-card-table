@@ -25,7 +25,7 @@ export function JoinForm({
     e.preventDefault();
     const button=(e.nativeEvent as SubmitEvent).submitter;
     join(code,button?.getAttribute('value')==='watch');
-  }}><KeyRound /><strong>{t('join')}</strong><input aria-label={t('code')} placeholder={t('code')} required type="text" inputMode="numeric" enterKeyHint="go" autoComplete="off" pattern="([0-9]{6}|[A-HJ-NP-Z2-9]{6})" value={code} onChange={e => setCode(e.target.value.normalize('NFKC').trim().toUpperCase())} maxLength={6} /><button aria-label={t('joinButton')}><ArrowRight size={20} /></button><button className="watch-link" type="submit" value="watch">{t('watch')}</button></form>;
+  }}><KeyRound /><strong>{t('join')}</strong><input aria-label={t('code')} placeholder={t('code')} required type="text" inputMode="numeric" enterKeyHint="go" autoComplete="off" pattern="([0-9]{4}|[0-9]{6}|[A-HJ-NP-Z2-9]{6})" value={code} onChange={e => setCode(e.target.value.normalize('NFKC').trim().toUpperCase())} maxLength={6} /><button aria-label={t('joinButton')}><ArrowRight size={20} /></button><button className="watch-link" type="submit" value="watch">{t('watch')}</button></form>;
 }
 export function Home({
   pick,

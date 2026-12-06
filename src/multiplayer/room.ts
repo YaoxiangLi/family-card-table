@@ -11,6 +11,7 @@ import type { Options } from '../features/Setup';
 import type { Seat } from '../features/Table';
 import { thinkBot } from '../ai/worker';
 export interface Meta {
+  practice?: true;
   hostUid: string;
   game: Game;
   status: 'waiting' | 'playing';
@@ -59,17 +60,22 @@ export function invite(code: string) {
   u.searchParams.set('room', code);
   return u.href;
 }
-export async function createRoom(game: Game, options: Options, nickname: string) {
+export async function createRoom(game: Game, options: Options, nickname: string, practice=false) {
   const {
     db,
     uid
   } = await identity();
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 24; attempt++) {
     const code = newRoomCode();
     const root = ref(db, 'rooms/' + code),
       now = Date.now();
-    if ((await get(ref(db, 'rooms/' + code + '/meta'))).exists()) continue;
+    const existing = (await get(ref(db, 'rooms/' + code + '/meta'))).val() as Meta | null;
+    if (existing) {
+      if (existing.expiresAt > now) continue;
+      try { await remove(root); } catch { continue; }
+    }
     const meta: Meta = {
+      ...(practice ? {practice:true as const} : {}),
       hostUid: uid,
       game,
       status: 'waiting',
@@ -113,8 +119,8 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     throw Error('failed');
   }
   const host = meta.hostUid === uid;
-  const existing = (await get(r('players/' + uid))).exists();
-  let spectate=!existing&&(watchOnly||meta.status==='playing');
+  const existing = !meta.practice && (await get(r('players/' + uid))).exists();
+  let spectate=!!meta.practice||!existing&&(watchOnly||meta.status==='playing');
   if (!existing&&!spectate&&!(await get(r('joins/'+uid))).exists()) {
     try{await set(r('joins/'+uid),nickname);}
     catch(e){if((await get(r('meta/status'))).val()==='playing')spectate=true;else throw e;}
@@ -293,8 +299,16 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
   function observe(){
     if(closed||member||room.spectator)return;
     room.spectator=true;
+    if(meta?.practice){
+      watch('broadcast',value=>{
+        const data=value as {public:string;names:Seat[]}|null;
+        room.watched=data?JSON.parse(data.public):undefined;
+        room.names=data?.names;
+      });
+    }else{
     watch('board/public',v=>{room.watched=v?JSON.parse(String(v)):undefined;});
     watch('board/names',v=>{room.names=(v??[]) as Seat[];});
+    }
     watch('meta',v=>{if(v)room.meta=v as Meta;});
     stops.push(onValue(ref(db,'/.info/connected'),s=>{room.connected=s.val()===true;emit();}));
     emit();
