@@ -66,3 +66,68 @@
   .card-table .hand .playing:disabled .trump-mark {color:#69645b}
   .card-table .controls .actions {position:sticky;bottom:0;z-index:2;background:#f5f2e8;padding:4px 0 max(4px,env(safe-area-inset-bottom))}
 }
+
+/* Keep a visible felt surface between the far seat and the player's hand. */
+.tractor-table .arena.seats4 {
+  position:relative;isolation:isolate;
+  grid-template-columns:minmax(66px,20%) minmax(0,1fr) minmax(66px,20%);
+  grid-template-areas:". partner ." "left trick right" ". home .";
+  align-items:center;align-content:space-between;gap:4px;
+  min-height:205px;padding:9px clamp(8px,2vw,22px);
+  border:3px solid #67563e;border-radius:clamp(26px,7vw,66px);
+  background:radial-gradient(ellipse at 50% 45%,#28634a,#184a37 73%,#143c2e);
+  box-shadow:inset 0 0 0 2px #abb19242,inset 0 2px 12px #071d1794,0 3px 7px #071d174d;
+}
+.tractor-table .arena::before {
+  content:"";position:absolute;z-index:-1;inset:7px;border-radius:inherit;
+  border:1px solid #d9c59240;pointer-events:none;
+}
+.tractor-table .seat {background:#12372b8c;border-radius:9px;padding:4px}
+.tractor-table .seat.current {background:#244932}
+.tractor-table .seat.pos2 {justify-self:center;display:flex;align-items:center;flex-wrap:wrap;max-width:100%}
+.tractor-table .seat.pos2 strong {max-width:90px}
+.tractor-table .seat.pos2 .back-count {white-space:nowrap}
+.tractor-table .seat.pos1,.tractor-table .seat.pos3 {align-self:center}
+.home-seat {grid-area:home;display:flex;align-items:center;justify-content:center;justify-self:center;gap:6px;font-size:13px}
+.contract-center {grid-area:trick;display:grid;justify-items:center;align-content:center;gap:3px;color:#f2e1b4}
+.contract-center small {display:block}
+.tractor-table .tractor-trick {border:0;padding:0}
+.tractor-table .tractor-trick header {justify-content:center;text-align:center}
+.tractor-table .trick-plays {gap:3px 5px;align-items:start}
+.tractor-table .trick-play {display:block;text-align:center}
+.tractor-table .trick-play small {display:block;max-width:100%;line-height:1.25}
+.tractor-table .trick-play>div {justify-content:center}
+.tractor-table .controls {
+  color:#f7f3e6;background:#173e32;border:1px solid #91a18845;
+  box-shadow:0 -3px 12px #091d161c;
+}
+.tractor-table .controls .hand-caption span {color:#d2e2d0}
+.tractor-table .controls .actions {background:#173e32}
+.tractor-table .controls .soft {color:#214633;background:#e0e6d8}
+.tractor-table .controls .primary {color:#282a1a;background:#e3c78d}
+@media(max-width:620px){
+  body:has(.card-table) nav {padding:2px 10px}
+  body:has(.card-table) .room-strip {padding-block:2px}
+  .tractor-table .arena.seats4 {min-height:175px;padding:6px;gap:3px}
+  .tractor-table .home-seat .chip-balance,.tractor-table .seat.pos2 .chip-balance {font-size:12px}
+  .tractor-table .seat.pos2 {gap:1px 4px}
+}
+@media(max-width:620px){
+  .card-table .arena.seats3 {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:space-between;
+    align-items:start;gap:3px;min-height:165px;padding:9px 12px;
+    border:3px solid #67563e;border-radius:30px;
+    background:radial-gradient(ellipse at center,#28634a,#164332);
+    box-shadow:inset 0 0 0 2px #abb19242,inset 0 2px 12px #071d1777;
+  }
+  .seats3 .seat {
+    position:static;grid-row:1;grid-template-columns:auto auto;align-items:center;
+    justify-content:center;gap:1px 5px;max-width:100%;
+    background:#12372b8c;border-radius:9px;
+  }
+  .seats3 .seat>svg {width:16px;height:16px}
+  .seats3 .seat .chip-balance {grid-column:1/-1}
+  .seats3 .pos2 {grid-column:1;justify-self:start}
+  .seats3 .pos1 {grid-column:2;justify-self:end}
+  .seats3 .center {grid-column:1/-1;width:100%;margin:0 auto}
+}

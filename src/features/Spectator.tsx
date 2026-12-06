@@ -1,3 +1,4 @@
+import {useGameSounds} from '../audio/useGameSounds';
 import {TractorTrick} from '../components/TractorTrick';
 import {useTranslation} from 'react-i18next';
 import {PlayingCard} from '../components/PlayingCard';
@@ -11,6 +12,7 @@ import {ChessTable} from './ChessTable';
 
 export function Spectator({room,leave}:{room:RoomView;leave:()=>void}){
   const {t}=useTranslation(),p=room.watched;
+  useGameSounds(p,undefined,!room.connected);
   if(!p)return <main className="panel"><h1>{t('watch')}</h1><p>{t('watchWait')}</p><button className="soft" onClick={leave}>{t('back')}</button></main>;
   const seats=p.counts.map((_,i)=>room.names?.[i]??{nickname:t('seat',{n:i+1})});
   const name=(i:number)=>seats[i].nickname??t('ai',{n:seats[i].bot??i+1});

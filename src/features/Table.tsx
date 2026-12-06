@@ -1,3 +1,4 @@
+import {useGameSounds} from '../audio/useGameSounds';
 import {TractorTrick} from '../components/TractorTrick';
 import {TurnBanner} from '../components/TurnBanner';
 import {ChessTable} from './ChessTable';
@@ -49,6 +50,7 @@ export function Table({
     [bySuit, sort] = useState(false),
     [hint, setHint] = useState(false),
     [error, fail] = useState(false);
+  useGameSounds(o,o.seat,paused||controlled);
   const reduced = useReducedMotion(),
     tr = o.game === 'tractor',
     active = o.turn === o.seat && !paused && !controlled,
@@ -90,20 +92,23 @@ export function Table({
           n: o.round
         })}</small></header><div className="stats">{tr ? <><span>{t('trump')} {(o.phase==='declare'&&!o.strength)?t('undecided'):suitSymbol[o.trump] ?? t('noTrump')}</span><span>{t('level')} {rankLabel[o.level]}</span><span>{t('score')} {o.points[1 - o.dealer % 2]}</span></> : <span>{t('multiplier')} ×{o.multiplier * Math.max(1, o.bid)}</span>}<span>{t(o.phase)}</span></div>
  {!tr && o.bottom.length > 0 && <div className="contract-strip"><small>{t('kitty')}</small>{o.bottom.map(c => <PlayingCard id={c} key={c} mini />)}</div>}
- {tr && <div className="contract-strip"><small>{t('defenders')} · {rankLabel[o.levels[o.dealer % 2]]} · {o.points[o.dealer % 2]}</small><small>{t('attackers')} · {rankLabel[o.levels[1 - o.dealer % 2]]} · {o.points[1 - o.dealer % 2]}</small>{o.phase === 'declare' && o.declarations.slice(-1).map(d => <span key={d.seat}>{name(d.seat)} {d.cards.map(c => <PlayingCard key={c} id={c} mini />)}</span>)}</div>}
+ {tr && <div className="contract-strip"><small>{t('defenders')} · {rankLabel[o.levels[o.dealer % 2]]} · {o.points[o.dealer % 2]}</small><small>{t('attackers')} · {rankLabel[o.levels[1 - o.dealer % 2]]} · {o.points[1 - o.dealer % 2]}</small></div>}
  <section className={'arena seats' + seats.length}>{seats.map((s, i) => {
         if (i === o.seat) return null;
         const rel = (i - o.seat + seats.length) % seats.length;
         return <div key={i} className={'seat pos' + rel + (o.turn === i && !finished ? ' current' : '')}>{s.uid && !taken[s.uid] ? <UserRound /> : <Bot />}<strong>{name(i)}</strong>{chips(i)}<small>{s.uid && presence && !presence[s.uid] ? t('offline') : meta(i)}</small><span className="back-count">▧ {o.counts[i]}</span></div>;
       })}
- {tr ? (o.phase==='play'||finished) && <TractorTrick state={o} name={name}/> : <div className="center"><small>{t('played')}</small>{(o.trick.length ? o.trick : o.last).map((p, i) => <motion.div className="played" key={p.cards.join(',') + i} initial={reduced ? false : {
+ {tr && <div className="home-seat"><UserRound size={15}/><strong>{t('you')}</strong>{chips(o.seat)}</div>}
+ {tr ? (o.phase==='play'||finished) ? <TractorTrick state={o} name={name}/> :
+ <div className="contract-center"><strong>{t(o.phase)}</strong>{o.phase==='declare' ? o.declarations.slice(-1).map(d=><div key={d.seat}><small>{name(d.seat)}</small>{d.cards.map(c=><PlayingCard key={c} id={c} mini/>)}</div>) : <small>{t('dealer')} · {name(o.dealer)}</small>}</div>
+ : <div className="center"><small>{t('played')}</small>{(o.trick.length ? o.trick : o.last).map((p, i) => <motion.div className="played" key={p.cards.join(',') + i} initial={reduced ? false : {
           opacity: .5,
           y: 4
         }} animate={{
           opacity: 1,
           y: 0
         }}><span>{name(p.seat)}</span><div>{p.cards.map(c => <PlayingCard id={c} key={c} mini />)}</div></motion.div>)}</div>}</section>
- <section className="controls"><div className="my-chips"><span>{t('yourChips')}</span>{chips(o.seat)}</div>{finished?<div className="row"><strong>{t('winner',{name:tr?t(o.winner===o.dealer%2?'defenders':'attackers'):t(o.winner===o.dealer?'landlord':'farmer')})}</strong></div>:<TurnBanner o={o} name={name(o.turn)} paused={paused} controlled={controlled} offset={offset}/>}
+ <section className="controls">{!tr&&<div className="my-chips"><span>{t('yourChips')}</span>{chips(o.seat)}</div>}{finished?<div className="row"><strong>{t('winner',{name:tr?t(o.winner===o.dealer%2?'defenders':'attackers'):t(o.winner===o.dealer?'landlord':'farmer')})}</strong></div>:<TurnBanner o={o} name={name(o.turn)} paused={paused} controlled={controlled} offset={offset}/>}
  {finished ? <><p>{t('kitty')} {o.bottom.map(c => <PlayingCard key={c} id={c} mini />)}</p><strong>{tr ? o.matchEnd ? t('matchEnd') : '+' + o.score[o.winner] : o.score[o.seat]}</strong>{next && <button className="primary" onClick={next}>{t('next')}</button>}</> : <>
   {tr&&<div className="hand-caption"><strong>{t('handCount',{n:sorted.length})}</strong>{lead&&<span>{t('followShape',{lane:laneName,n:lead.length,shape:t('shape'+pattern(lead,o))})}</span>}</div>}
  <Hand unavailable={mustFollowLane?c=>lane(c,o)!==leadLane:undefined} markTrump={tr?c=>lane(c,o)===4?t('trumpShort'):undefined:undefined} cards={sorted} selected={selected} onChange={pick} />

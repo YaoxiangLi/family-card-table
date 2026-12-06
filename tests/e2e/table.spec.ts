@@ -312,3 +312,33 @@ test('a solo practice move reaches a spectator joining by four-digit code',async
     await expect(guest.locator('.chess-table')).toHaveAttribute('data-version','2');
   }finally{await ctx.close();}
 });
+
+test('card selection sounds respect the stored device setting',async({page},info)=>{
+  test.skip(info.project.name!=='desktop','Uses Chromium Web Audio instrumentation');
+  await page.addInitScript(()=>{
+    const create=AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator=function(){
+      document.documentElement.dataset.voices=String(Number(document.documentElement.dataset.voices||0)+1);
+      return create.call(this);
+    };
+  });
+  await page.goto('./');
+  await page.getByRole('button',{name:/双升 · 拖拉机/}).click();
+  await page.getByRole('button',{name:'开桌',exact:true}).click();
+  const card=page.locator('.hand button').first();
+  await expect(card).toBeVisible();
+  const voices=()=>page.evaluate(()=>Number(document.documentElement.dataset.voices||0));
+  const start=await voices();
+  await card.click();
+  await expect.poll(voices).toBeGreaterThan(start);
+  const settings=page.getByRole('button',{name:'设置',exact:true});
+  await settings.click();
+  await page.getByRole('checkbox',{name:'游戏音效'}).uncheck();
+  await settings.click();
+  const muted=await voices();
+  await card.click();
+  expect(await voices()).toBe(muted);
+  await page.reload();
+  await settings.click();
+  await expect(page.getByRole('checkbox',{name:'游戏音效'})).not.toBeChecked();
+});

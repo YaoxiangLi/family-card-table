@@ -1,3 +1,4 @@
+import {playSound} from '../audio/tableAudio';
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { PlayingCard } from './PlayingCard';
 // Long press starts range selection. Short taps and horizontal scrolling keep native behavior.
@@ -45,6 +46,7 @@ export function Hand({
       timer: setTimeout(() => {
         if (!gesture.current) return;
         gesture.current.active = true;
+        playSound('select');
         skipClick.current = true;
         el.setPointerCapture(id);
         onChange([...new Set([...selected, cards[start]])]);
@@ -67,6 +69,7 @@ export function Hand({
           skipClick.current = false;
           return;
         }
+        playSound(selected.includes(c)?'release':'select');
         onChange(selected.includes(c) ? selected.filter(x => x !== c) : selected.concat(c));
       }} /></div>)}</div>;
 }
