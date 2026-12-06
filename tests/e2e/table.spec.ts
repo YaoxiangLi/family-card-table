@@ -394,7 +394,7 @@ test('card hints switch worker difficulty independently of opponents and survive
     const post=Worker.prototype.postMessage;
     Worker.prototype.postMessage=function(message){
       if(message?.o && !message.state)document.documentElement.dataset.lastHint=message.difficulty;
-      post.call(this,message,[]);
+      post.call(this,message,{});
     };
   });
   const open=async()=>{
