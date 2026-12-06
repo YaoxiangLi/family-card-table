@@ -209,3 +209,29 @@ test('chess practice shows a shared turn cue and answers a red pawn move',async(
   await expect(page.locator('.chess-table')).toHaveAttribute('data-version','2');
   await expect(page.locator('.my-turn')).toContainText('你');
 });
+
+test('two human chess players can request and accept a private hint',async({page,browser},info)=>{
+  test.skip(process.env.VITE_USE_EMULATOR!=='true'||info.project.name!=='desktop','Two emulator clients');
+  await page.goto('./');
+  await page.getByRole('button',{name:/中国象棋/}).click();
+  await page.getByRole('button',{name:'亲友联机',exact:true}).click();
+  await page.getByRole('button',{name:'创建房间'}).click();
+  await expect(page.locator('.room-code')).toBeVisible();
+  const ctx=await browser.newContext(),guest=await ctx.newPage();
+  try{
+    await guest.goto(page.url());
+    await guest.getByRole('button',{name:'准备',exact:true}).click();
+    await expect(page.locator('.room-row').filter({hasText:'准备'})).toHaveCount(2);
+    await page.getByRole('button',{name:'开桌'}).click();
+    let version=0;
+    for(const [actor,other] of [[page,guest],[guest,page]]){
+      await actor.getByRole('button',{name:'提示',exact:true}).click();
+      await expect(actor.locator('.hint-target')).toBeVisible({timeout:12000});
+      await expect(actor.locator('.chess-table')).toHaveAttribute('data-version',String(version));
+      await expect(other.locator('.hint-target')).toHaveCount(0);
+      await actor.locator('.hint-target').click();
+      version++;
+      await expect(other.locator('.chess-table')).toHaveAttribute('data-version',String(version));
+    }
+  }finally{await ctx.close();}
+});

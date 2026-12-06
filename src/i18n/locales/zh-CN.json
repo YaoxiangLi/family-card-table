@@ -138,5 +138,7 @@
   "piece6": "炮",
   "piece7": "兵卒",
   "seconds": "秒",
-  "secondsLeft": "剩余 {{n}} 秒"
+  "secondsLeft": "剩余 {{n}} 秒",
+  "hintThinking": "正在想棋…",
+  "hintChoose": "点击高亮的落点，采用这一步。"
 }

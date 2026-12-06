@@ -1,6 +1,7 @@
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {LogOut} from 'lucide-react';
+import {think} from '../ai/worker';
+import {Lightbulb,LogOut} from 'lucide-react';
 import {moves,checked,type ChessMove} from '../games/xiangqi/rules';
 import type {Observation,Action} from '../games/common/types';
 import {ChipBalance} from '../components/ChipBalance';
@@ -15,10 +16,26 @@ export function ChessTable({o,seats,send,leave,next,paused,controlled,offset}:{o
   const selected=selection?.version===o.version?selection.square:undefined;
   const active=!paused&&!controlled&&o.turn===o.seat&&o.phase==='play';
   const legal=useMemo(()=>active?moves(c.board,o.turn):[],[active,c.board,o.turn]);
+  const cancelHint=useRef<(()=>void)|undefined>();
+  const [hint,setHint]=useState<{version:number;move?:ChessMove;error?:boolean}>();
+  useEffect(()=>()=>{cancelHint.current?.();cancelHint.current=undefined;},[o.version,active]);
+  const currentHint=active&&hint?.version===o.version?hint:undefined;
+  const pending=!!currentHint&&!currentHint.move&&!currentHint.error;
+  function requestHint(){
+    if(!active||pending)return;
+    const version=o.version;
+    setHint({version});
+    cancelHint.current=think(o,'challenge',action=>{
+      if(action.type!=='move')return;
+      select({version,square:action.from});
+      setHint({version,move:action});
+    },()=>setHint({version,error:true}));
+  }
   const color=(s:number)=>t(s?'blackSide':'redSide');
   const name=(s:number)=>s===o.seat?t('you'):seats[s]?.nickname||t('ai',{n:s+1});
   function pick(i:number,m?:ChessMove){
     if(!active)return;
+    cancelHint.current?.();setHint(undefined);
     if(m){select(undefined);send(m);return;}
     select(selected!==i&&legal.some(a=>a.from===i)?{version:o.version,square:i}:undefined);
   }
@@ -36,7 +53,9 @@ export function ChessTable({o,seats,send,leave,next,paused,controlled,offset}:{o
       {Array.from({length:90},(_,index)=>{
         const i=o.seat===1?89-index:index,p=c.board[i],glyph=p?glyphs[p>0?1:2][Math.abs(p)-1]:'';
         const m=legal.find(a=>a.from===selected&&a.to===i),last=c.last?.from===i||c.last?.to===i;
-        return <button key={i} className={'square '+(m?'target ':'')+(selected===i?'picked ':'')+(last?'last-square':'')} aria-label={String.fromCharCode(97+i%9)+(10-Math.floor(i/9))+' '+(p?t('piece'+Math.abs(p))+' '+color(p>0?0:1):'')} aria-pressed={selected===i} onClick={()=>pick(i,m)} disabled={!active}>{p!==0&&<span className={'stone '+(p>0?'red-stone':'')}>{glyph}</span>}</button>;
+        return <button key={i} className={'square '+(m?'target ':'')+(selected===i?'picked ':'')+(last?'last-square ':'')+(currentHint?.move?.to===i?'hint-target':'')} aria-label={String.fromCharCode(97+i%9)+(10-Math.floor(i/9))+' '+(p?t('piece'+Math.abs(p))+' '+color(p>0?0:1):'')} aria-pressed={selected===i} onClick={()=>pick(i,m)} disabled={!active}>{p!==0&&<span className={'stone '+(p>0?'red-stone':'')}>{glyph}</span>}</button>;
       })}
-    </div>{player(o.seat)}{o.phase==='play'&&checked(c.board,o.turn)&&<b className="check-alert">{t('check')}</b>}</main>;
+    </div>{player(o.seat)}
+    {o.phase==='play'&&<div className="chess-hints"><button className="soft" disabled={!active||pending} onClick={requestHint}><Lightbulb size={17}/>{t(pending?'hintThinking':'hint')}</button>
+      <span role="status">{currentHint?.error?t('errMove'):currentHint?.move?t('hintChoose'):''}</span></div>}{o.phase==='play'&&checked(c.board,o.turn)&&<b className="check-alert">{t('check')}</b>}</main>;
 }

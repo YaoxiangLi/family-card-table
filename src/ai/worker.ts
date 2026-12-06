@@ -1,3 +1,4 @@
+import {wizard} from './wizard';
 import { type Action, type Difficulty, type Observation, type State, getPlayerObservation } from '../games/common/types';
 export function thinkBot(state: State, difficulty: Difficulty, done: (a: Action) => void, onError: () => void) {
   const o = getPlayerObservation(state, state.pub.turn);
@@ -7,6 +8,13 @@ export function think(o: Observation, difficulty: Difficulty, done: (a: Action) 
   return start(o,difficulty,done,onError);
 }
 function start(o: Observation, difficulty: Difficulty, done: (a: Action) => void, onError: () => void, state?: State) {
+  if(o.game==='xiangqi' && o.chess && difficulty==='challenge'){
+    const ms=navigator.hardwareConcurrency<=4?2400:3600;
+    return wizard(o,ms,done,()=>nativeWorker(o,difficulty,done,onError));
+  }
+  return nativeWorker(o,difficulty,done,onError,state);
+}
+function nativeWorker(o: Observation, difficulty: Difficulty, done: (a: Action) => void, onError: () => void, state?:State) {
   const worker = new Worker(new URL('../workers/agent.worker.ts', import.meta.url), {
     type: 'module'
   });

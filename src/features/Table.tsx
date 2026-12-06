@@ -61,7 +61,7 @@ export function Table({
     fail(false);
   }, [o.version]);
   useEffect(() => {
-    if (hint && active) return think(o, 'strong', a => {
+    if (hint && active) return think(o, 'challenge', a => {
       if ('cards' in a) pick(a.cards);else if (a.type === 'pass') pick([]);
       setHint(false);
     }, () => {

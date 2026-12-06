@@ -10,3 +10,5 @@
 Emulator 本地使用 demo-family-table 项目、RTDB 9000、Auth 9099。CI 工作流包含完整命令及模拟器环境变量。生产部署不要设置 VITE_USE_EMULATOR。练习模式无需创建 Firebase 项目。
 
 [匿名身份验证](https://firebase.google.com/docs/auth/web/anonymous-auth) · [RTDB 安全规则](https://firebase.google.com/docs/database/security) · [逐连接 presence](https://firebase.google.com/docs/database/web/offline-capabilities) · [Vite 静态部署](https://vite.dev/guide/static-deploy)
+
+若旧房间可以创建、唯独象棋被拒绝，请在 Realtime Database → Rules 对照最新仓库规则。meta/game 白名单应包含 xiangqi，board/seats 接受两人棋桌，actionType 接受 move。发布完整规则后用两个独立浏览器身份验证开房、加入和轮流走棋。GitHub Pages 工作流只部署网页，不修改生产 Firebase 权限。

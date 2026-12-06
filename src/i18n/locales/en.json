@@ -138,5 +138,7 @@
   "piece6": "Cannon",
   "piece7": "Soldier",
   "seconds": "s",
-  "secondsLeft": "{{n}} seconds left"
+  "secondsLeft": "{{n}} seconds left",
+  "hintThinking": "Finding a move…",
+  "hintChoose": "Tap the highlighted destination to play the suggestion."
 }
