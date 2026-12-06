@@ -131,3 +131,32 @@
   .seats3 .pos1 {grid-column:2;justify-self:end}
   .seats3 .center {grid-column:1/-1;width:100%;margin:0 auto}
 }
+
+/* The touch target is the full card, including its lower corner. */
+.card-table .hand {
+  grid-template-columns:repeat(auto-fill,minmax(44px,1fr));
+  gap:4px 2px;
+}
+.card-table .hand .playing {
+  display:block;text-align:left;align-self:start;padding:0;
+  height:auto;aspect-ratio: .73;border-radius:5px;
+  background-color:#fffcf2;
+  box-shadow:0 1px 0 #cfc8b8,0 2px 3px #10251c42;
+}
+.card-table .hand .playing>b,.card-table .hand .playing>span {
+  position:absolute;left:4px;line-height:1;
+}
+.card-table .hand .playing>b {top:3px;font:700 19px/1 Georgia,serif}
+.card-table .hand .playing>span {top:22px;font-size:13px}
+.card-table .hand .playing::before {
+  content:attr(data-pip);position:absolute;left:58%;top:52%;
+  transform:translate(-50%,-50%);font:25px/1 Georgia,serif;
+}
+.card-table .hand .playing::after {
+  content:attr(data-value);position:absolute;bottom:2px;right:3px;
+  transform:rotate(180deg);font:700 11px/1 Georgia,serif;
+}
+.card-table .hand .playing.raised {
+  background-color:#fff0bd;transform:translateY(-3px);
+  box-shadow:inset 0 -3px #956d29,0 2px 3px #10251c42;
+}
