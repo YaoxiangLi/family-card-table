@@ -157,5 +157,9 @@
   "leadSeat": "首出",
   "trickWon": "{{name}} 赢墩",
   "undecided": "待亮主",
-  "soundEffects": "游戏音效"
+  "soundEffects": "游戏音效",
+  "advancedCardHints": "高级牌类提示",
+  "roomMissing": "找不到这个房间号，请核对数字。",
+  "roomExpired": "这张牌桌已过期，请重新开桌。",
+  "moveExpired": "牌局已更新，请按当前回合重新选牌。"
 }

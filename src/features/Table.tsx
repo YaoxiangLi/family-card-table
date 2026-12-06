@@ -1,10 +1,11 @@
 import {useGameSounds} from '../audio/useGameSounds';
+import {AdvancedCardHints} from './chessHints';
 import {TractorTrick} from '../components/TractorTrick';
 import {TurnBanner} from '../components/TurnBanner';
 import {ChessTable} from './ChessTable';
 import {ChipBalance} from '../components/ChipBalance';
 import {startingChips,chipChanges} from '../games/common/chips';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Bot, UserRound, LogOut, Lightbulb, ArrowUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -50,6 +51,7 @@ export function Table({
     [bySuit, sort] = useState(false),
     [hint, setHint] = useState(false),
     [error, fail] = useState(false);
+  const advancedHints=useContext(AdvancedCardHints);
   useGameSounds(o,o.seat,paused||controlled);
   const reduced = useReducedMotion(),
     tr = o.game === 'tractor',
@@ -65,14 +67,14 @@ export function Table({
     fail(false);
   }, [o.version]);
   useEffect(() => {
-    if (hint && active) return think(o, 'challenge', a => {
+    if (hint && active) return think(o, advancedHints?'challenge':'normal', a => {
       if ('cards' in a) pick(a.cards);else if (a.type === 'pass') pick([]);
       setHint(false);
     }, () => {
       fail(true);
       setHint(false);
     });
-  }, [hint, active, o]);
+  }, [hint, active, o, advancedHints]);
   if(o.game==='xiangqi')return <ChessTable o={o} seats={seats} send={send} leave={leave} next={next} paused={paused} controlled={controlled} offset={offset}/>;
   const action: Action = {
     type: o.phase === 'bury' ? 'bury' : o.phase === 'declare' ? 'declare' : 'play',

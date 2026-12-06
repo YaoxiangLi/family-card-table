@@ -387,3 +387,25 @@ test('AI plays a disconnected chess seat and the returning player makes the next
     await expect(page.locator('.chess-table')).toHaveAttribute('data-version','4');
   }finally{await context.close();}
 });
+
+test('card hints switch worker difficulty independently of opponents and survive reload',async({page},info)=>{
+  test.skip(info.project.name!=='desktop');
+  await page.addInitScript(()=>{
+    const post=Worker.prototype.postMessage;
+    Worker.prototype.postMessage=function(message){
+      if(message?.o && !message.state)document.documentElement.dataset.lastHint=message.difficulty;
+      post.call(this,message,[]);
+    };
+  });
+  const open=async()=>{
+    await page.getByRole('button',{name:/双升 · 拖拉机/}).click();
+    await page.getByRole('button',{name:'开桌',exact:true}).click();
+    await page.getByRole('button',{name:'提示',exact:true}).click();
+  };
+  await page.goto('./');await open();
+  await expect(page.locator('html')).toHaveAttribute('data-last-hint','normal');
+  await page.getByRole('button',{name:'设置',exact:true}).click();
+  await page.getByRole('checkbox',{name:'高级牌类提示'}).check();
+  await page.reload();await open();
+  await expect(page.locator('html')).toHaveAttribute('data-last-hint','challenge');
+});

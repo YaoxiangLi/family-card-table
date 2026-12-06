@@ -6,6 +6,6 @@ export function roomError(error: unknown): string {
   if (/permission[_ -]denied/.test(detail)) return 'databaseDenied';
   if (/network-request-failed|offline|network error|disconnected/.test(detail)) return 'networkFailed';
   if (/auth\//.test(detail)) return 'authenticationFailed';
-  if (['unconfigured','wrongGame','conflict','blink'].includes(message)) return message;
+  if (['unconfigured','wrongGame','conflict','blink','roomMissing','roomExpired','moveExpired'].includes(message)) return message;
   return 'failed';
 }

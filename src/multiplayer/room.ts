@@ -1,3 +1,4 @@
+import {roomError} from './errors';
 import {validRoomCode,newRoomCode} from './codes';
 import {TURN_MS} from '../games/common/clock';
 import {playerCount} from '../games/common/types';
@@ -65,10 +66,11 @@ export async function createRoom(game: Game, options: Options, nickname: string,
     db,
     uid
   } = await identity();
+  const offset=Number((await get(ref(db,'/.info/serverTimeOffset'))).val())||0;
   for (let attempt = 0; attempt < 24; attempt++) {
     const code = newRoomCode();
     const root = ref(db, 'rooms/' + code),
-      now = Date.now();
+      now = Date.now()+offset;
     const existing = (await get(ref(db, 'rooms/' + code + '/meta'))).val() as Meta | null;
     if (existing) {
       if (existing.expiresAt > now) continue;
@@ -104,7 +106,7 @@ export async function createRoom(game: Game, options: Options, nickname: string,
   throw Error('failed');
 }
 export async function openRoom(code: string, nickname: string, notify: (view: RoomView) => void, fail: (id: string) => void, expectedGame?: Game, watchOnly=false) {
-  if (!validRoomCode(code)) throw Error('failed');
+  if (!validRoomCode(code)) throw Error('roomMissing');
   const {
       db,
       uid
@@ -112,11 +114,12 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     base = 'rooms/' + code + '/',
     r = (p: string) => ref(db, base + p);
   const meta = ((await get(r('meta'))).val() as Meta | null);
-  if (!meta) throw Error('failed');
+  if (!meta) throw Error('roomMissing');
   if (expectedGame && expectedGame !== meta.game) throw Error('wrongGame');
-  if (meta.expiresAt <= Date.now()) {
+  const offset=Number((await get(ref(db,'/.info/serverTimeOffset'))).val())||0;
+  if (meta.expiresAt <= Date.now()+offset) {
     if (uid === meta.hostUid) await remove(ref(db, 'rooms/' + code));
-    throw Error('failed');
+    throw Error('roomExpired');
   }
   const host = meta.hostUid === uid;
   const existing = !meta.practice && (await get(r('players/' + uid))).exists();
@@ -389,7 +392,14 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
         payload: JSON.stringify(action),
         clientTimestamp: Date.now()
       };
-      await set(r('requests/' + id), request);
+      try{await set(r('requests/' + id), request);}
+      catch(error){
+        if(roomError(error)==='databaseDenied'){
+          const version=(await get(r('board/version'))).val();
+          if(version!==request.expectedStateVersion)throw Error('moveExpired');
+        }
+        throw error;
+      }
     },
     next: async () => {
       if (!host || !authority) throw Error('failed');

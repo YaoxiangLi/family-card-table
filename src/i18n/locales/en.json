@@ -157,5 +157,9 @@
   "leadSeat": "led",
   "trickWon": "{{name}} won",
   "undecided": "Undeclared",
-  "soundEffects": "Game sounds"
+  "soundEffects": "Game sounds",
+  "advancedCardHints": "Advanced card hints",
+  "roomMissing": "This room number was not found.",
+  "roomExpired": "This table has expired. Start a new room.",
+  "moveExpired": "The turn has changed. Choose a move for the current turn."
 }
