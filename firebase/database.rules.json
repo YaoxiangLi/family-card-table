@@ -120,7 +120,7 @@
           ".read": "auth != null && root.child('rooms').child($room).child('players').child(auth.uid).exists()",
           "$uid": {
             ".write": "auth != null && root.child('rooms').child($room).child('meta').child('hostUid').val() == auth.uid && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now || (auth != null && auth.uid == $uid && !newData.exists())",
-            ".validate": "newData.val() == true"
+            ".validate": "newData.val() == true && !root.child('rooms').child($room).child('presence').child($uid).exists() && root.child('rooms').child($room).child('players').child($uid).exists() && root.child('rooms').child($room).child('meta/hostUid').val() != $uid"
           }
         },
         "requests": {

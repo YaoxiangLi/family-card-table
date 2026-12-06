@@ -1,3 +1,4 @@
+import {rememberRoom} from '../multiplayer/lastRoom';
 import {Spectator} from './Spectator';
 import {playerCount} from '../games/common/types';
 import {roomError} from '../multiplayer/errors';
@@ -56,6 +57,8 @@ export function Room({
     o = view?.observation,
     board = view?.board,
     paused = !!view && (!view.connected || !view.presence[view.meta.hostUid]);
+  const expiresAt=view?.meta.expiresAt;
+  useEffect(()=>{if(me && expiresAt)rememberRoom(code,expiresAt);},[code,me,expiresAt]);
   const error = err && <p role="alert">{t(err)}</p>;
   const roomStrip=<div className="room-strip"><b>{t('code')} {code}</b><button className="soft" onClick={()=>run(navigator.clipboard.writeText(invite(code)).then(()=>copy(true)))}>{t(copied?'copied':'copy')}</button>{view?.spectator&&<span>{t('watch')}</span>}</div>;
   if(view?.spectator)return <>{error}{roomStrip}<Spectator room={view} leave={leave}/></>;

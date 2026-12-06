@@ -1,3 +1,4 @@
+import {lastRoom} from '../multiplayer/lastRoom';
 import {playerCount} from '../games/common/types';
 import { ArrowUpRight, UsersRound, KeyRound, ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -37,7 +38,8 @@ export function Home({
   const {
     t
   } = useTranslation();
+  const recent=lastRoom();
   return <main className="home"><header className="intro"><h1>{t('title')}</h1><p>{t('subtitle')}</p></header><div className="games">{(['doudizhu', 'tractor','xiangqi'] as const).map(g => <button className="game" key={g} onClick={() => pick(g)}><Artwork game={g} /><div className="game-body"><div className="row"><h2>{t(g)}</h2><small><UsersRound size={15} />{t('players', {
                 n: playerCount(g)
-              })}</small></div><p>{t(g==='xiangqi'?'chessDesc':g==='tractor'?'trDesc':'ddDesc')}</p><span className="entry">{t('start')} <ArrowUpRight size={17} /></span></div></button>)}</div><JoinForm join={join} /></main>;
+              })}</small></div><p>{t(g==='xiangqi'?'chessDesc':g==='tractor'?'trDesc':'ddDesc')}</p><span className="entry">{t('start')} <ArrowUpRight size={17} /></span></div></button>)}</div><JoinForm join={join} />{recent&&<button className="soft" onClick={()=>join(recent)}>{t('returnSeat')} · {recent}</button>}</main>;
 }

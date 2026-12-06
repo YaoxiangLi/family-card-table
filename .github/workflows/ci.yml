@@ -29,3 +29,8 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: demo-family-table
           VITE_FIREBASE_APP_ID: demo
           VITE_FIREBASE_DATABASE_URL: https://demo-family-table-default-rtdb.firebaseio.com
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tractor-mobile-preview
+          path: test-results/tractor-phone.png
+          retention-days: 7

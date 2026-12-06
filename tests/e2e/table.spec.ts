@@ -114,13 +114,12 @@ test('family invitation with a human guest and AI seats', async ({
     await expect(takeover).toBeVisible({
       timeout: 60000
     });
-    await takeover.click();
+    await expect(page.getByRole('button',{name:/恢复控制/})).toBeVisible({timeout:20000});
     const returningGuest = await context.newPage();
-    await returningGuest.goto(link);
-    await returningGuest.getByRole('button', {
-      name: '恢复控制',
-      exact: true
-    }).click();
+    await returningGuest.goto(new URL('./',link).href);
+    await returningGuest.getByRole('button',{name:/回到牌桌/}).click();
+    await expect(returningGuest.locator('.hand button')).toHaveCount(25);
+    await expect(page.getByRole('button',{name:/恢复控制/})).toHaveCount(0);
     await page.close();
     await expect(returningGuest.getByText('房主离线，等待重连', {
       exact: true
@@ -175,6 +174,7 @@ test('four human seats reconnect and finish a Tractor hand', async ({
     await Promise.all(guests.map(g => expect(g.locator('.hand button')).toHaveCount(25)));
     await guests[0].reload();
     await expect(guests[0].locator('.hand button')).toHaveCount(25);
+    let captured=false;
     for (let i = 0; i < 120; i++) {
       if (await page.getByRole('button', {
         name: '下一局'
@@ -187,6 +187,12 @@ test('four human seats reconnect and finish a Tractor hand', async ({
         return p;
       }));
       const version = await actor.locator('.table').getAttribute('data-version');
+      if(process.env.CI && !captured && await actor.locator('.trick-play').count()>=2){
+        await actor.setViewportSize({width:390,height:844});
+        await actor.evaluate(()=>window.scrollTo(0,0));
+        await actor.screenshot({path:'test-results/tractor-phone.png'});
+        captured=true;
+      }
       if (await actor.locator('.hand button').count()===33) {
         for(const width of [360,375,390,430]){
           await actor.setViewportSize({width,height:740});
@@ -341,4 +347,43 @@ test('card selection sounds respect the stored device setting',async({page},info
   await page.reload();
   await settings.click();
   await expect(page.getByRole('checkbox',{name:'游戏音效'})).not.toBeChecked();
+});
+
+test('AI plays a disconnected chess seat and the returning player makes the next move',async({page,browser},info)=>{
+  test.skip(process.env.VITE_USE_EMULATOR!=='true'||info.project.name!=='desktop','Two independent emulator identities');
+  await page.goto('./');
+  await page.getByRole('button',{name:/中国象棋/}).click();
+  await page.getByRole('button',{name:'亲友联机',exact:true}).click();
+  await page.locator('select').first().selectOption('normal');
+  await page.getByRole('button',{name:'创建房间'}).click();
+  await expect(page.locator('.room-code')).toBeVisible();
+  const context=await browser.newContext();
+  try{
+    const guest=await context.newPage();
+    await guest.goto(page.url());
+    await guest.getByRole('button',{name:'准备',exact:true}).click();
+    await expect(page.locator('.room-row').filter({hasText:'准备'})).toHaveCount(2);
+    await page.getByRole('button',{name:'开桌'}).click();
+    await expect(guest.locator('.square')).toHaveCount(90);
+    await guest.close();
+    await page.locator('.square').nth(54).click();
+    await page.locator('.square').nth(45).click();
+    await expect(page.locator('.chess-table')).toHaveAttribute('data-version','2',{timeout:60000});
+    const back=await context.newPage();
+    await back.goto(page.url());
+    await expect(back.locator('.chess-table')).toHaveAttribute('data-version','2');
+    await expect(page.getByRole('button',{name:/恢复控制/})).toHaveCount(0);
+    for(const square of await page.locator('.square').all()){
+      await square.click();
+      if(await page.locator('.square.target').count())break;
+    }
+    await page.locator('.square.target').first().click();
+    await expect(back.locator('.my-turn')).toBeVisible();
+    for(const square of await back.locator('.square').all()){
+      await square.click();
+      if(await back.locator('.square.target').count())break;
+    }
+    await back.locator('.square.target').first().click();
+    await expect(page.locator('.chess-table')).toHaveAttribute('data-version','4');
+  }finally{await context.close();}
 });

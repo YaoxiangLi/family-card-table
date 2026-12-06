@@ -143,6 +143,34 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     stopAI: (() => void) | undefined,
     job = '',
     presenceEpoch = 0;
+  const awayTimers=new Map<string,ReturnType<typeof setTimeout>>();
+  let havePresence=false,haveCoverage=false;
+  function clearAwayTimers(){
+    for(const timer of awayTimers.values())clearTimeout(timer);
+    awayTimers.clear();
+  }
+  function coverAbsentPlayers(){
+    if(!host || !room.connected || !havePresence || !haveCoverage || !authority || authority.state.pub.phase==='finished'){
+      clearAwayTimers();
+      return;
+    }
+    for(const seat of authority.seats){
+      const who=seat.uid;
+      if(!who || who===uid)continue;
+      if(room.presence[who] || room.taken[who]){
+        clearTimeout(awayTimers.get(who));
+        awayTimers.delete(who);
+      }else if(!awayTimers.has(who)){
+        awayTimers.set(who,setTimeout(()=>queue(async()=>{
+          awayTimers.delete(who);
+          if(!room.connected || room.presence[who] || room.taken[who] || authority?.state.pub.phase==='finished')return;
+          if((await get(r('presence/'+who))).exists())return;
+          try{await set(r('taken/'+who),true);}
+          catch(error){if(!(await get(r('presence/'+who))).exists())throw error;}
+        }),8000));
+      }
+    }
+  }
   const stops: Array<() => void> = [];
   const emit = () => {
     if (!closed) notify({
@@ -177,9 +205,11 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
       if (v) room.meta = (v as Meta);
     });
     watch('presence', v => {
+      havePresence=true;
       room.presence = ((v ?? {}) as RoomView['presence']);
     });
     watch('taken', v => {
+      haveCoverage=true;
       room.taken = ((v ?? {}) as RoomView['taken']);
     });
     watch('board', v => {
@@ -198,7 +228,10 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
       connection = c;
       try {
         await onDisconnect(c).remove();
-        if (!closed && epoch === presenceEpoch) await set(c, serverTimestamp());
+        if (!closed && epoch === presenceEpoch) await update(ref(db,'rooms/'+code),{
+          ['presence/'+uid+'/'+c.key]:serverTimestamp(),
+          ['taken/'+uid]:null
+        });
       } catch {
         if (!closed) fail('failed');
       }
@@ -275,13 +308,15 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     await update(ref(db, 'rooms/' + code), patch);
   }
   function schedule() {
-    if (!host || !authority || closed) return;
+    if (!host || closed) return;
+    coverAbsentPlayers();
+    if (!authority) return;
     const {
         state,
         seats
       } = authority,
       player = seats[state.pub.turn];
-    const auto = !player.uid || room.taken[player.uid];
+    const auto = !player.uid || (havePresence && room.taken[player.uid] && !room.presence[player.uid]);
     const key = room.connected && auto && state.pub.phase !== 'finished' ? String(state.pub.version) : '';
     if (key === job) return;
     stopAI?.();
@@ -289,10 +324,13 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     if (!key) return;
     stopAI = thinkBot(state, meta!.options.difficulty, action => queue(async () => {
       if (authority?.state.pub.version !== state.pub.version || !room.connected || job !== key) return;
-      await publish({
-        seats,
-        state: apply(state, state.pub.turn, action)
-      });
+      const who=player.uid;
+      if(who && (!room.taken[who] || room.presence[who]))return;
+      try{
+        await publish({seats,state:apply(state,state.pub.turn,action)},who?{['taken/'+who]:true}:{});
+      }catch(error){
+        if(!who || !(await get(r('presence/'+who))).exists())throw error;
+      }
     }), () => fail('errMove'));
   }
   stops.push(onValue(ref(db,'/.info/serverTimeOffset'),snap=>{room.offset=Number(snap.val())||0;emit();}));
@@ -363,6 +401,7 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
     takeover: (who: string, enabled: boolean) => set(r('taken/' + who), enabled || null),
     close: () => {
       closed = true;
+      clearAwayTimers();
       presenceEpoch++;
       stops.forEach(f => f());
       stopAI?.();

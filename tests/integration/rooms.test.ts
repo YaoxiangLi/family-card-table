@@ -165,3 +165,11 @@ it('shares the practice snapshot without granting a watcher a seat or write acce
   await assertFails(get(at('viewer','views/host')));
   await assertFails(remove(at('viewer','')));
 });
+
+it('clears coverage on reconnect and rejects a late proxy move atomically',async()=>{
+  await update(path('host'),{'slots/1':'a','players/a':player(1),epoch:2});
+  await set(path('host','taken/a'),true);
+  await assertSucceeds(update(path('a'),{'presence/a/new':now,'taken/a':null}));
+  await assertFails(update(path('host'),{'taken/a':true,'hostState':'late move'}));
+  expect((await get(path('host','hostState'))).exists()).toBe(false);
+});
