@@ -64,13 +64,12 @@ export function invite(code: string) {
 export async function createRoom(game: Game, options: Options, nickname: string, practice=false) {
   const {
     db,
-    uid
+    uid,serverNow
   } = await identity();
-  const offset=Number((await get(ref(db,'/.info/serverTimeOffset'))).val())||0;
   for (let attempt = 0; attempt < 24; attempt++) {
     const code = newRoomCode();
     const root = ref(db, 'rooms/' + code),
-      now = Date.now()+offset;
+      now = serverNow();
     const existing = (await get(ref(db, 'rooms/' + code + '/meta'))).val() as Meta | null;
     if (existing) {
       if (existing.expiresAt > now) continue;
@@ -109,15 +108,14 @@ export async function openRoom(code: string, nickname: string, notify: (view: Ro
   if (!validRoomCode(code)) throw Error('roomMissing');
   const {
       db,
-      uid
+      uid,serverNow
     } = await identity(),
     base = 'rooms/' + code + '/',
     r = (p: string) => ref(db, base + p);
   const meta = ((await get(r('meta'))).val() as Meta | null);
   if (!meta) throw Error('roomMissing');
   if (expectedGame && expectedGame !== meta.game) throw Error('wrongGame');
-  const offset=Number((await get(ref(db,'/.info/serverTimeOffset'))).val())||0;
-  if (meta.expiresAt <= Date.now()+offset) {
+  if (meta.expiresAt <= serverNow()) {
     if (uid === meta.hostUid) await remove(ref(db, 'rooms/' + code));
     throw Error('roomExpired');
   }

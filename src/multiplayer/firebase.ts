@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
-import { getDatabase, connectDatabaseEmulator } from 'firebase/database';
+import { getDatabase, connectDatabaseEmulator, onValue, ref } from 'firebase/database';
 const e = import.meta.env;
 export const configured = !!(e.VITE_FIREBASE_API_KEY && e.VITE_FIREBASE_PROJECT_ID && e.VITE_FIREBASE_DATABASE_URL && e.VITE_FIREBASE_APP_ID);
 async function connect() {
@@ -21,11 +21,14 @@ async function connect() {
     });
     connectDatabaseEmulator(db, '127.0.0.1', 9000);
   }
+  let offset=0;
+  onValue(ref(db,'/.info/serverTimeOffset'),snap=>{offset=Number(snap.val())||0;});
   await setPersistence(auth, browserLocalPersistence);
   await auth.authStateReady();
   const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
   return {
     db,
+    serverNow:()=>Date.now()+offset,
     uid: user.uid
   };
 }
