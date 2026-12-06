@@ -1,3 +1,4 @@
+import {TractorTrick} from '../components/TractorTrick';
 import {useTranslation} from 'react-i18next';
 import {PlayingCard} from '../components/PlayingCard';
 import {ChipBalance} from '../components/ChipBalance';
@@ -19,5 +20,5 @@ export function Spectator({room,leave}:{room:RoomView;leave:()=>void}){
     {p.phase==='finished'?<h2>{t('winner',{name:p.game==='tractor'?t(p.winner===p.dealer%2?'defenders':'attackers'):name(p.winner)})}</h2>:<TurnBanner spectating o={view} name={name(p.turn)} offset={room.offset}/>}
     {p.game==='tractor'&&<div className="stats"><span>{t('trump')} {suitSymbol[p.trump]??t('noTrump')}</span><span>{t('level')} {rankLabel[p.level]}</span><span>{t('score')} {p.points[1-p.dealer%2]}</span></div>}
     <div className="watch-seats">{seats.map((_,i)=><section className={'watch-seat '+(p.turn===i?'current':'')} key={i}><b>{name(i)}</b><ChipBalance owner={name(i)} balance={p.chips?.[i]??startingChips}/><small>{t('cardCount',{n:p.counts[i]})}</small></section>)}</div>
-    <section className="watch-plays"><h2>{t('played')}</h2>{(p.trick.length?p.trick:p.last).map((play,i)=><div key={i}><strong>{name(play.seat)}</strong><div>{play.cards.map(c=><PlayingCard mini id={c} key={c}/>)}</div></div>)}</section></main>;
+    {p.game==='tractor'?<TractorTrick state={p} name={name}/>:<section className="watch-plays"><h2>{t('played')}</h2>{(p.trick.length?p.trick:p.last).map((play,i)=><div key={i}><strong>{name(play.seat)}</strong><div>{play.cards.map(c=><PlayingCard mini id={c} key={c}/>)}</div></div>)}</section>}</main>;
 }

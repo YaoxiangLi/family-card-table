@@ -10,7 +10,7 @@ export function valid(o: Observation, a: Action) {
   if (!('cards' in a) || !owns(o.ownHand, a.cards)) return false;
   if (a.type === 'declare') return o.phase === 'declare' && (o.rules.overcall || !o.strength) && strength(a.cards, o) > o.strength;
   if (a.type === 'bury') return o.phase === 'bury' && a.cards.length === 8;
-  return o.phase === 'play' && (o.trick.length ? follows(o.ownHand, a.cards, o.trick[0].cards, o) : !!pattern(a.cards, o));
+  return a.type === 'play' && o.phase === 'play' && (o.trick.length ? follows(o.ownHand, a.cards, o.trick[0].cards, o) : !!pattern(a.cards, o));
 }
 export function* legal(o: Observation): Generator<Action> {
   if (o.turn !== o.seat) return;

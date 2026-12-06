@@ -1,16 +1,19 @@
-import { useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, type PointerEvent } from 'react';
 import { PlayingCard } from './PlayingCard';
 // Long press starts range selection. Short taps and horizontal scrolling keep native behavior.
 export function Hand({
   cards,
   selected,
+  markTrump,
   onChange
 }: {
+  markTrump?: (c:number)=>string|undefined;
   cards: number[];
   selected: number[];
   onChange: (v: number[]) => void;
 }) {
   const gesture = useRef<{
+      base: number[];
       start: number;
       timer: ReturnType<typeof setTimeout>;
       active: boolean;
@@ -23,6 +26,7 @@ export function Hand({
     if (gesture.current) clearTimeout(gesture.current.timer);
     gesture.current = undefined;
   }
+  useEffect(()=>end,[]);
   function down(e: PointerEvent<HTMLDivElement>) {
     end();
     skipClick.current = false;
@@ -31,6 +35,7 @@ export function Hand({
     const el = e.currentTarget,
       id = e.pointerId;
     gesture.current = {
+      base:selected,
       start,
       x: e.clientX,
       y: e.clientY,
@@ -53,9 +58,9 @@ export function Hand({
     }
     const to = indexAt(document.elementFromPoint(e.clientX, e.clientY));
     if (to < 0) return;
-    onChange(cards.slice(Math.min(to, g.start), Math.max(to, g.start) + 1));
+    onChange([...new Set([...g.base,...cards.slice(Math.min(to, g.start), Math.max(to, g.start) + 1)])]);
   }
-  return <div className="hand" onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onContextMenu={e => e.preventDefault()}>{cards.map((c, i) => <div key={c} data-index={i}><PlayingCard id={c} selected={selected.includes(c)} onClick={() => {
+  return <div className="hand" onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onContextMenu={e => e.preventDefault()}>{cards.map((c, i) => <div key={c} data-index={i}><PlayingCard trumpMark={markTrump?.(c)} id={c} selected={selected.includes(c)} onClick={() => {
         if (skipClick.current) {
           skipClick.current = false;
           return;

@@ -16,6 +16,7 @@ export type Play = {
   cards: number[];
 };
 export type Rules = {
+  tractorFollow?: 'longest' | 'segments';
   rob: boolean;
   spring: boolean;
   antiSpring: boolean;
@@ -36,6 +37,7 @@ export type Rules = {
   attackingDealerOffset: 1 | 3;
 };
 export const defaults: Rules = {
+  tractorFollow: 'segments',
   rob: false,
   spring: true,
   antiSpring: true,

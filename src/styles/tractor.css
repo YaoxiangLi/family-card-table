@@ -1,0 +1,61 @@
+.tractor-table {gap:6px}
+.tractor-table .arena.seats4 {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-areas:"left partner right" "trick trick trick";
+  align-content:center;align-items:end;gap:8px;
+  min-height:0;padding:10px;border-radius:16px;
+}
+.tractor-table .seats4 .seat {
+  position:static;transform:none;max-width:none;min-width:0;
+  grid-template-columns:auto minmax(0,auto);align-items:center;
+  justify-content:center;gap:1px 5px;
+}
+.tractor-table .seat.pos3 {grid-area:left}
+.tractor-table .seat.pos2 {grid-area:partner;align-self:start}
+.tractor-table .seat.pos1 {grid-area:right}
+.tractor-table .seat>svg {width:16px;height:16px}
+.tractor-table .seat>.chip-balance {grid-column:1/-1}
+.tractor-table .seat>small,.tractor-table .back-count {white-space:nowrap;font-size:11px}
+.tractor-trick {grid-area:trick;min-width:0;padding:6px 0 0;border-top:1px solid #fff2}
+.tractor-trick header,.hand-caption {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.tractor-trick header {font-size:13px;color:#f1dcae}
+.trick-plays {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+.trick-play {min-width:0;display:flex;align-items:center;gap:5px}
+.trick-play small {max-width:38%;overflow-wrap:anywhere;font-size:11px}
+.trick-play>div {display:flex;flex:1;min-width:0;flex-wrap:wrap;gap:2px}
+.trick-play .playing.mini {width:auto;height:auto;min-width:25px;font-size:15px;padding:2px;flex-direction:row;align-items:center;gap:1px}
+.tractor-table .controls {padding:10px;min-width:0}
+.hand-caption {font-size:14px}
+.hand-caption span {font-size:12px;color:#435849}
+.tractor-table .hand {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));
+  gap:5px 3px;overflow:visible;padding:7px 0 4px;
+}
+.tractor-table .hand>div,.tractor-table .hand>div:last-child {width:auto;min-width:0}
+.tractor-table .hand .playing {
+  position:relative;display:flex;align-items:center;justify-content:center;
+  width:100%;height:52px;padding:2px;line-height:1;
+  border:1px solid #d5d3c6;box-shadow:0 1px 2px #19231d29;
+  font-variant-numeric:lining-nums;
+}
+.tractor-table .hand .playing>b {font-size:22px}
+.tractor-table .hand .playing>span {font-size:18px}
+.tractor-table .hand .playing.raised {
+  background:#ffe5a0;transform:translateY(-2px);
+  border-color:#92621c;box-shadow:inset 0 -3px #92621c;
+}
+.trump-mark {position:absolute;right:2px;top:2px;font:700 9px/1 system-ui,sans-serif;color:#71521c}
+@media(max-width:620px){
+  .tractor-table {padding:6px 8px max(8px,env(safe-area-inset-bottom));min-height:0}
+  .tractor-table .table-head {gap:7px}
+  .tractor-table .table-head>button {width:44px}
+  .tractor-table .stats,.tractor-table .contract-strip {gap:4px 9px}
+  .tractor-table .arena.seats4 {padding:6px;gap:4px}
+  .tractor-table .controls {padding:8px}
+  .tractor-table .my-chips {margin:0;font-size:12px}
+  .tractor-table .my-chips .chip-balance {font-size:14px}
+  .tractor-table .turn-banner {align-items:center;margin:4px 0;padding:5px 9px}
+  .tractor-table .controls .actions {position:sticky;bottom:0;z-index:2;margin:2px 0 0;padding:4px 0 max(4px,env(safe-area-inset-bottom));background:#f5f2e8}
+  .tractor-table .actions button {padding:5px 8px}
+  .tractor-table .hand .playing {height:48px}
+}

@@ -147,5 +147,14 @@
   "practiceCode": "观战房间号",
   "watchConnect": "正在连接观战房间…",
   "watchUnavailable": "观战暂不可用",
-  "retryWatch": "重试"
+  "retryWatch": "重试",
+  "handCount": "手牌 · {{n}} 张",
+  "trumpShort": "主",
+  "followShape": "{{lane}} · {{shape}} · 跟 {{n}} 张",
+  "shapesingle": "单张",
+  "shapepair": "对子",
+  "shapetractor": "拖拉机",
+  "leadSeat": "首出",
+  "trickWon": "{{name}} 赢墩",
+  "undecided": "待亮主"
 }

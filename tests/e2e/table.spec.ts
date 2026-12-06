@@ -175,6 +175,21 @@ test('four human seats reconnect and finish a Tractor hand', async ({
         return p;
       }));
       const version = await actor.locator('.table').getAttribute('data-version');
+      if (await actor.locator('.hand button').count()===33) {
+        for(const width of [360,375,390,430]){
+          await actor.setViewportSize({width,height:740});
+          const layout=await actor.locator('.hand button').evaluateAll(cards=>cards.map(card=>{
+            const {left,right,top,width,height}=card.getBoundingClientRect();
+            return {left,right,top,width,height};
+          }));
+          expect(layout.every(r=>r.left>=0 && r.right<=width && r.width>=44 && r.height>=44)).toBe(true);
+          expect(new Set(layout.map(r=>r.top)).size).toBeGreaterThan(1);
+        }
+        const last=actor.locator('.hand button').last();
+        await last.click();
+        await expect(last).toHaveAttribute('aria-pressed','true');
+        await last.click();
+      }
       if (await actor.getByRole('button', {
         name: '亮主',
         exact: true

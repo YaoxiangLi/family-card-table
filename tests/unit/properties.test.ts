@@ -42,3 +42,13 @@ it('fast tractor following always satisfies the validator', () => fc.assert(fc.p
     lead = [1, 55, 2, 56];
   expect(follows(hands[0], fastFollow(hands[0], lead, p), lead, p)).toBe(true);
 })));
+
+it('preserves secondary tractor runs when following long leads under the new house profile',()=>{
+  const contract={level:12,trump:1,rules:{tractorFollow:'segments' as const}};
+  const doubles=(...faces:number[])=>faces.flatMap(face=>[face,face+54]);
+  const lead=doubles(8,9,10,11),hand=doubles(0,1,3,4,6,7);
+  expect(follows(hand,doubles(0,1,4,7),lead,contract)).toBe(false);
+  expect(follows(hand,doubles(0,1,3,4),lead,contract)).toBe(true);
+  expect(follows(hand,fastFollow(hand,lead,contract),lead,contract)).toBe(true);
+  expect(follows(hand,doubles(0,1,4,7),lead,{...contract,rules:{tractorFollow:'longest'}})).toBe(true);
+});

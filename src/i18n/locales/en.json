@@ -147,5 +147,14 @@
   "practiceCode": "Spectator room",
   "watchConnect": "Connecting spectators…",
   "watchUnavailable": "Spectating unavailable",
-  "retryWatch": "Retry"
+  "retryWatch": "Retry",
+  "handCount": "Hand · {{n}} cards",
+  "trumpShort": "T",
+  "followShape": "{{lane}} · {{shape}} · play {{n}}",
+  "shapesingle": "single",
+  "shapepair": "pair",
+  "shapetractor": "tractor",
+  "leadSeat": "led",
+  "trickWon": "{{name}} won",
+  "undecided": "Undeclared"
 }
