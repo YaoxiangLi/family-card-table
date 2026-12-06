@@ -56,7 +56,7 @@ export function Table({
   const name = (s: number) => s === o.seat ? t('you') : seats[s]?.nickname || t('ai', {
     n: seats[s]?.bot ?? s + 1
   });
-  const selectionScope = tr ? [o.round,o.phase,o.tricks,o.ownHand.join(',')].join('/') : o.version;
+  const selectionScope = tr ? [o.round,o.phase,o.tricks,o.trick[0]?.cards.join(','),o.ownHand.join(',')].join('/') : o.version;
   useEffect(() => { pick([]); }, [selectionScope]);
   useEffect(() => {
     setHint(false);
@@ -78,12 +78,13 @@ export function Table({
   };
   const lead=o.trick[0]?.cards;
   const leadLane=lead?.length?lane(lead[0],o):-1;
+  const mustFollowLane=tr && o.phase==='play' && !!lead && o.ownHand.filter(c=>lane(c,o)===leadLane).length>=lead.length;
   const laneName=leadLane===4?t('trump'):t(['spades','hearts','diamonds','clubs'][leadLane]??'');
   const sorted = [...o.ownHand].sort((a, b) => (bySuit ? suit(a) - suit(b) : tr ? lane(b, o) - lane(a, o) : 0) || (tr ? height(b, o) - height(a, o) : power(b) - power(a)) || face(a)-face(b) || a - b);
   const changes=chipChanges(o);
   const chips=(seat:number)=><ChipBalance owner={name(seat)} balance={o.chips?.[seat]??startingChips} delta={changes[seat]}/>;
   const meta = (s: number) => tr ? s % 2 === o.seat % 2 ? t('partner') : t('opponent') : o.phase === 'bid' ? '' : t(s === o.dealer ? 'landlord' : 'farmer');
-  return <main className={tr?"table tractor-table":"table"} data-version={o.version}><header className="table-head"><button aria-label={t('leave')} onClick={() => {
+  return <main className={tr?"table card-table tractor-table":"table card-table"} data-version={o.version}><header className="table-head"><button aria-label={t('leave')} onClick={() => {
         if (confirm(t('confirmLeave'))) leave();
       }}><LogOut size={18} /></button><strong>{t(o.game)}</strong><small>{t('round', {
           n: o.round
@@ -105,7 +106,7 @@ export function Table({
  <section className="controls"><div className="my-chips"><span>{t('yourChips')}</span>{chips(o.seat)}</div>{finished?<div className="row"><strong>{t('winner',{name:tr?t(o.winner===o.dealer%2?'defenders':'attackers'):t(o.winner===o.dealer?'landlord':'farmer')})}</strong></div>:<TurnBanner o={o} name={name(o.turn)} paused={paused} controlled={controlled} offset={offset}/>}
  {finished ? <><p>{t('kitty')} {o.bottom.map(c => <PlayingCard key={c} id={c} mini />)}</p><strong>{tr ? o.matchEnd ? t('matchEnd') : '+' + o.score[o.winner] : o.score[o.seat]}</strong>{next && <button className="primary" onClick={next}>{t('next')}</button>}</> : <>
   {tr&&<div className="hand-caption"><strong>{t('handCount',{n:sorted.length})}</strong>{lead&&<span>{t('followShape',{lane:laneName,n:lead.length,shape:t('shape'+pattern(lead,o))})}</span>}</div>}
- <Hand markTrump={tr?c=>lane(c,o)===4?t('trumpShort'):undefined:undefined} cards={sorted} selected={selected} onChange={pick} />
+ <Hand unavailable={mustFollowLane?c=>lane(c,o)!==leadLane:undefined} markTrump={tr?c=>lane(c,o)===4?t('trumpShort'):undefined:undefined} cards={sorted} selected={selected} onChange={pick} />
  <small>{o.phase === 'bury' && active ? t('needBury', {
             n: Math.max(0, 8 - selected.length)
           }) : t('selection', {

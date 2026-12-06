@@ -4,10 +4,12 @@ export function PlayingCard({
   id,
   selected = false,
   onClick,
+  disabled=false,
   trumpMark,
   mini = false
 }: {
   id: number;
+  disabled?: boolean;
   trumpMark?: string;
   selected?: boolean;
   onClick?: () => void;
@@ -21,5 +23,5 @@ export function PlayingCard({
   const label = r >= 13 ? t(r === 13 ? 'smallJoker' : 'bigJoker') : rankLabel[r];
   const face = <><b>{r >= 13 ? rankLabel[r] : label}</b><span>{suitSymbol[s] || '✦'}</span>{trumpMark&&<i className="trump-mark">{trumpMark}</i>}</>;
   const cls = 'playing ' + (s === 1 || s === 2 || r === 14 ? 'red ' : '') + (selected ? 'raised ' : '') + (mini ? 'mini' : '');
-  return onClick ? <button className={cls} aria-label={(r >= 13 ? label : label + ' ' + t(['spades', 'hearts', 'diamonds', 'clubs'][s])) + (trumpMark ? ' · ' + t('trump') : '')} aria-pressed={selected} onClick={onClick}>{face}</button> : <span className={cls}>{face}</span>;
+  return onClick ? <button disabled={disabled} className={cls} aria-label={(r >= 13 ? label : label + ' ' + t(['spades', 'hearts', 'diamonds', 'clubs'][s])) + (trumpMark ? ' · ' + t('trump') : '')} aria-pressed={selected} onClick={onClick}>{face}</button> : <span className={cls}>{face}</span>;
 }

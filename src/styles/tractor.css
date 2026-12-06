@@ -27,20 +27,20 @@
 .tractor-table .controls {padding:10px;min-width:0}
 .hand-caption {font-size:14px}
 .hand-caption span {font-size:12px;color:#435849}
-.tractor-table .hand {
+.card-table .hand {
   display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));
   gap:5px 3px;overflow:visible;padding:7px 0 4px;
 }
-.tractor-table .hand>div,.tractor-table .hand>div:last-child {width:auto;min-width:0}
-.tractor-table .hand .playing {
+.card-table .hand>div,.card-table .hand>div:last-child {width:auto;min-width:0}
+.card-table .hand .playing {
   position:relative;display:flex;align-items:center;justify-content:center;
   width:100%;height:52px;padding:2px;line-height:1;
   border:1px solid #d5d3c6;box-shadow:0 1px 2px #19231d29;
   font-variant-numeric:lining-nums;
 }
-.tractor-table .hand .playing>b {font-size:22px}
-.tractor-table .hand .playing>span {font-size:18px}
-.tractor-table .hand .playing.raised {
+.card-table .hand .playing>b {font-size:22px}
+.card-table .hand .playing>span {font-size:18px}
+.card-table .hand .playing.raised {
   background:#ffe5a0;transform:translateY(-2px);
   border-color:#92621c;box-shadow:inset 0 -3px #92621c;
 }
@@ -55,7 +55,14 @@
   .tractor-table .my-chips {margin:0;font-size:12px}
   .tractor-table .my-chips .chip-balance {font-size:14px}
   .tractor-table .turn-banner {align-items:center;margin:4px 0;padding:5px 9px}
-  .tractor-table .controls .actions {position:sticky;bottom:0;z-index:2;margin:2px 0 0;padding:4px 0 max(4px,env(safe-area-inset-bottom));background:#f5f2e8}
   .tractor-table .actions button {padding:5px 8px}
-  .tractor-table .hand .playing {height:48px}
+}
+
+@media(max-width:620px){
+  .card-table .hand {gap:3px 2px;padding:5px 0}
+  .card-table .hand .playing {height:44px;padding:1px}
+  .card-table .hand .playing:disabled {opacity:1;background:#e5e4dd;color:#635f58;border-style:dashed;box-shadow:none}
+  .card-table .hand .playing.red:disabled {color:#955d58}
+  .card-table .hand .playing:disabled .trump-mark {color:#69645b}
+  .card-table .controls .actions {position:sticky;bottom:0;z-index:2;background:#f5f2e8;padding:4px 0 max(4px,env(safe-area-inset-bottom))}
 }

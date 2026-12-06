@@ -31,6 +31,18 @@ for (const game of ['斗地主', '双升 · 拖拉机']) test(game + ' full prac
     exact: true
   }).click();
   await expect(page.locator('.seat')).toHaveCount(game === '斗地主' ? 2 : 3);
+  if ((page.viewportSize()?.width??1000)<=430) {
+    const cards=page.locator('.hand button');
+    const rects=await cards.evaluateAll(list=>list.map(el=>{
+      const r=el.getBoundingClientRect();
+      return {left:r.left,right:r.right,width:r.width,height:r.height,top:r.top};
+    }));
+    expect(new Set(rects.map(r=>r.top)).size).toBeGreaterThan(1);
+    expect(rects.every(r=>r.left>=0&&r.right<=page.viewportSize()!.width&&r.width>=44&&r.height>=44)).toBe(true);
+    await cards.last().click();
+    await expect(cards.last()).toHaveAttribute('aria-pressed','true');
+    await cards.last().click();
+  }
   for (let i = 0; i < 160; i++) {
     await page.waitForFunction(() => document.querySelector('.controls .row strong')?.textContent?.match(/轮到 你|获胜/));
     if (await page.getByRole('button', {

@@ -4,9 +4,11 @@ import { PlayingCard } from './PlayingCard';
 export function Hand({
   cards,
   selected,
+  unavailable,
   markTrump,
   onChange
 }: {
+  unavailable?: (c:number)=>boolean;
   markTrump?: (c:number)=>string|undefined;
   cards: number[];
   selected: number[];
@@ -31,7 +33,7 @@ export function Hand({
     end();
     skipClick.current = false;
     const start = indexAt((e.target as Element));
-    if (start < 0) return;
+    if (start < 0 || unavailable?.(cards[start])) return;
     const el = e.currentTarget,
       id = e.pointerId;
     gesture.current = {
@@ -58,9 +60,9 @@ export function Hand({
     }
     const to = indexAt(document.elementFromPoint(e.clientX, e.clientY));
     if (to < 0) return;
-    onChange([...new Set([...g.base,...cards.slice(Math.min(to, g.start), Math.max(to, g.start) + 1)])]);
+    onChange([...new Set([...g.base,...cards.slice(Math.min(to, g.start), Math.max(to, g.start) + 1).filter(c=>!unavailable?.(c))])]);
   }
-  return <div className="hand" onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onContextMenu={e => e.preventDefault()}>{cards.map((c, i) => <div key={c} data-index={i}><PlayingCard trumpMark={markTrump?.(c)} id={c} selected={selected.includes(c)} onClick={() => {
+  return <div className="hand" onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onContextMenu={e => e.preventDefault()}>{cards.map((c, i) => <div key={c} data-index={i}><PlayingCard disabled={unavailable?.(c)} trumpMark={markTrump?.(c)} id={c} selected={selected.includes(c)} onClick={() => {
         if (skipClick.current) {
           skipClick.current = false;
           return;
