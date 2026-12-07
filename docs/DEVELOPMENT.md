@@ -30,6 +30,6 @@ Node 20.20.2 或 Node 22。项目入口为 src/main.tsx。npm install 后用 npm
 
 ## 接受家庭试用前
 
-在可访问 npm 的环境执行 npm install，保存其生成的 package-lock.json，依次运行 lint、typecheck、test、build、test:firebase。安装 Chromium 和 WebKit 后运行 Playwright。本地完整模拟器 E2E 流程及 Vite 环境变量见 .github/workflows/ci.yml。
+在可访问 npm 的环境执行 npm install，保存其生成的 package-lock.json，依次运行 lint、typecheck、test、build、test:firebase。安装 Chromium 和 WebKit 后运行 Playwright。本地完整模拟器 E2E 流程及 Vite 环境变量见 .github/workflows/deploy.yml。
 
 浏览器套件覆盖语言持久化、360/375/390/430/768/1200 宽度、两种单人牌局、真人和 AI 混合、四真人完整双升、同 UID 刷新、托管交还及房主离线恢复。iPhone 和 Android 的 Playwright profile 模拟屏幕与浏览器环境。真机请分别在 Safari、Chrome 检查键盘弹出、底部安全区、横滑手牌、长按连续选牌、锁屏重连、房主恢复、托管交还及扫码邀请。联机设置和 Pages 配置见 FIREBASE_SETUP.md。

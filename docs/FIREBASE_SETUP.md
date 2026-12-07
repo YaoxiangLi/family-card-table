@@ -15,4 +15,4 @@ Emulator 本地使用 demo-family-table 项目、RTDB 9000、Auth 9099。CI 工�
 
 新版练习观战使用四位数字房间号和房间下的 broadcast 节点。更新网页后，在 Realtime Database → Rules 发布同一版本的 firebase/database.rules.json，才能创建新号并同步练习局面。
 
-发布安全规则后可以在 GitHub Actions 运行 Check live Firebase room。它使用 Pages 相同的 Web 配置，在生产库创建约 18 秒有效的测试房间，以另一匿名身份提交加入请求，然后清理该房间和测试账号。也可使用已登录项目的 Firebase CLI 在仓库根目录执行 `firebase deploy --only database --project family-card-table`。
+发布安全规则后可以在 GitHub Actions 打开「牌桌」→ Run workflow，在 main 上勾选「仅检查正式站 Firebase 房间」。它使用 Pages 相同的 Web 配置，在生产库创建约 35 秒有效的测试房间，以另一匿名身份提交加入请求，然后清理该房间和测试账号。也可使用已登录项目的 Firebase CLI 在仓库根目录执行 `firebase deploy --only database --project family-card-table`。
