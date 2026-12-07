@@ -163,5 +163,6 @@
   "roomExpired": "This table has expired. Start a new room.",
   "moveExpired": "The turn has changed. Choose a move for the current turn.",
   "trickResult": "Trick {{n}} · {{name}} took {{points}} points",
-  "declinedTrump": "{{name}} passed on declaring"
+  "declinedTrump": "{{name}} passed on declaring",
+  "music": "Background music"
 }

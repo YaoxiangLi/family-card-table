@@ -1,4 +1,4 @@
-import {listenForAudioGesture,setSoundEnabled,soundEnabled} from '../audio/tableAudio';
+import {musicEnabled,setMusicEnabled,listenForAudioGesture,setSoundEnabled,soundEnabled} from '../audio/tableAudio';
 import {AdvancedCardHints,ChessHints} from '../features/chessHints';
 import {playerCount} from '../games/common/types';
 import {roomError} from '../multiplayer/errors';
@@ -26,6 +26,7 @@ export default function App() {
     [game, pick] = useState<Game>('doudizhu'),
     [expectedGame, expectGame] = useState<Game>(),
     [settings, show] = useState(false);
+  const [music,setMusic]=useState(musicEnabled);
   const [sound,setSound]=useState(soundEnabled);
   useEffect(listenForAudioGesture,[]);
   const [advanced,setAdvanced]=useState(localStorage.getItem('table.advancedCardHints')==='true');
@@ -81,7 +82,7 @@ export default function App() {
  {settings && <section className="panel mx-auto grid max-w-lg gap-3 p-4"><label>{t('language')}<select value={i18n.language} onChange={e => void setLanguage(e.target.value)}><option value="zh-CN">{t('chinese')}</option><option value="en">{t('english')}</option></select></label><label>{t('nickname')}<input value={nickname} disabled={page === 'room'} maxLength={24} onChange={e => {
           name(e.target.value);
           localStorage.setItem('table.nickname', e.target.value);
-        }} /></label><label><input type="checkbox" checked={sound} onChange={e=>{setSound(e.target.checked);setSoundEnabled(e.target.checked);}}/> {t('soundEffects')}</label><label><input type="checkbox" checked={advanced} onChange={e=>{setAdvanced(e.target.checked);localStorage.setItem('table.advancedCardHints',String(e.target.checked));}}/> {t('advancedCardHints')}</label><label><input type="checkbox" checked={hints} onChange={e=>{setHints(e.target.checked);localStorage.setItem('table.chessHints',String(e.target.checked));}}/> {t('chessHints')}</label><button className="soft" onClick={() => show(false)}>{t('back')}</button></section>}
+        }} /></label><label><input type="checkbox" checked={sound} onChange={e=>{setSound(e.target.checked);setSoundEnabled(e.target.checked);}}/> {t('soundEffects')}</label><label><input type="checkbox" checked={music} onChange={e=>{setMusic(e.target.checked);setMusicEnabled(e.target.checked);}}/> {t('music')}</label><label><input type="checkbox" checked={advanced} onChange={e=>{setAdvanced(e.target.checked);localStorage.setItem('table.advancedCardHints',String(e.target.checked));}}/> {t('advancedCardHints')}</label><label><input type="checkbox" checked={hints} onChange={e=>{setHints(e.target.checked);localStorage.setItem('table.chessHints',String(e.target.checked));}}/> {t('chessHints')}</label><button className="soft" onClick={() => show(false)}>{t('back')}</button></section>}
  {err && <p className="text-center" role="alert">{t(err)}</p>}
  {page === 'home' && <Home pick={g => {
       pick(g);

@@ -1,3 +1,4 @@
+import {startLoungeMusic} from './loungeMusic';
 type Cue = 'deal'|'select'|'release'|'play'|'piece'|'turn'|'finish'|'pass';
 
 // Frequencies, onset and duration in seconds. Short envelopes avoid clicks.
@@ -13,13 +14,30 @@ export function soundEnabled(){
   try{return localStorage.getItem(key)!=='off';}catch{return true;}
 }
 let enabled=soundEnabled(),context:AudioContext|undefined,master:GainNode|undefined;
+export function musicEnabled(){
+  try{return localStorage.getItem('table.music')==='on';}catch{return false;}
+}
+let music=musicEnabled(),atTable=false,stopMusic:(()=>void)|undefined;
+function syncMusic(){
+  if(music&&atTable&&!document.hidden&&context?.state==='running'){
+    stopMusic??=startLoungeMusic(context);
+  }else{stopMusic?.();stopMusic=undefined;}
+}
+export function setMusicEnabled(value:boolean){
+  music=value;
+  try{localStorage.setItem('table.music',value?'on':'off');}catch{/* Session preference remains active. */}
+  if(value)unlock();
+  syncMusic();
+}
+export function setAtTable(value:boolean){atTable=value;syncMusic();}
 function unlock(){
-  if(!enabled)return;
+  if(!enabled&&!music)return;
   try{
     const Engine=window.AudioContext??(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
     if(!Engine)return;
     if(!context){
       context=new Engine();
+      context.onstatechange=syncMusic;
       master=context.createGain();master.gain.value=.14;master.connect(context.destination);
     }
     if(context.state!=='running')void context.resume().catch(()=>{});
@@ -28,7 +46,8 @@ function unlock(){
 export function listenForAudioGesture(){
   const events=['pointerup','touchend','keydown','click'];
   events.forEach(type=>window.addEventListener(type,unlock,true));
-  return ()=>events.forEach(type=>window.removeEventListener(type,unlock,true));
+  document.addEventListener('visibilitychange',syncMusic);
+  return ()=>{events.forEach(type=>window.removeEventListener(type,unlock,true));document.removeEventListener('visibilitychange',syncMusic);setAtTable(false);};
 }
 export function setSoundEnabled(value:boolean){
   enabled=value;

@@ -1,8 +1,10 @@
 import {useEffect,useRef} from 'react';
 import type {PublicState} from '../games/common/types';
-import {playSound} from './tableAudio';
+import {playSound,setAtTable} from './tableAudio';
 
 export function useGameSounds(p:PublicState|undefined,seat?:number,paused=false){
+  const active=!!p&&!paused;
+  useEffect(()=>{setAtTable(active);return ()=>setAtTable(false);},[active]);
   const previous=useRef<PublicState>();
   useEffect(()=>{
     if(!p)return;

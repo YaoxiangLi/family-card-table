@@ -344,9 +344,15 @@ test('card selection sounds respect the stored device setting',async({page},info
   const muted=await voices();
   await card.click();
   expect(await voices()).toBe(muted);
+  await settings.click();
+  const music=page.getByRole('checkbox',{name:'背景音乐'});
+  await expect(music).not.toBeChecked();
+  await music.check();
+  await expect.poll(voices).toBeGreaterThan(muted+1);
   await page.reload();
   await settings.click();
   await expect(page.getByRole('checkbox',{name:'游戏音效'})).not.toBeChecked();
+  await expect(page.getByRole('checkbox',{name:'背景音乐'})).toBeChecked();
 });
 
 test('AI plays a disconnected chess seat and the returning player makes the next move',async({page,browser},info)=>{
