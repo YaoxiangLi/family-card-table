@@ -16,3 +16,57 @@
 .chess-art{background:repeating-linear-gradient(0deg,#e4c793 0 23px,#c8a974 24px);display:flex;justify-content:center;align-items:center;gap:5px}.chess-art i,.stone{border-radius:50%;border:3px double #885e37;display:grid;place-items:center;color:#352e25;background:#f7dfaa;box-shadow:0 2px 0 #875c39,0 4px 6px #47341c42;font:700 clamp(20px,5vw,36px)/1 Georgia,"Songti SC",serif}.chess-art i{width:49px;height:49px;transform:rotate(-12deg)}.chess-art i+i,.red-stone{color:#a03b2c}.chess-table{max-width:620px}.chess-player{display:flex;align-items:center;justify-content:space-between;padding:5px 10px}.chess-player.current{color:#f5d795}.chessboard{position:relative;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(10,1fr);width:100%;max-width:min(100%,63svh);aspect-ratio:9/10;align-self:center;background:#ebce9b;border-radius:8px;isolation:isolate}.chess-lines{position:absolute;inset:0;width:100%;height:100%;stroke:#946b43;stroke-width:.35;fill:none;z-index:-1}.river{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#856642;font:600 clamp(12px,3vw,18px) Georgia,serif;white-space:nowrap;pointer-events:none}.square{position:relative;display:grid;place-items:center;border:0;padding:0;background:transparent;min-height:0;min-width:0}.square:disabled{opacity:1}.stone{width:86%;aspect-ratio:1;max-height:95%;font-size:clamp(16px,5vw,32px)}.square.target:after{content:'';position:absolute;inset:36%;border-radius:50%;background:#316741}.square.target:has(.stone):after,.square.picked:after,.last-square:before{content:'';position:absolute;inset:1px;border:2px solid #46763f;border-radius:50%;background:transparent}.last-square:before{border:1px dashed #947642}.check-alert{color:#f2cd7c;text-align:center}
 .chess-hints{display:flex;align-items:center;gap:12px;font-size:14px}.chess-hints button{display:flex;align-items:center;gap:6px;flex:none}.square.hint-target:after{content:'';position:absolute;inset:5%;background:#e7ad3b40;border:3px solid #8b5512;border-radius:20%}
 .join .watch-link{background:transparent;color:var(--felt);padding:5px}.room-strip{max-width:1040px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 14px;color:#204334}.room-strip b{font-variant-numeric:tabular-nums;letter-spacing:.06em}.room-strip button{margin-left:auto}.watch-table h2{font-size:20px}.watch-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.watch-seat{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#ffffff10;padding:10px;border-radius:9px}.watch-seat.current{outline:2px solid #d5bb88}.watch-seat small{width:100%;color:#d1dfd3}.watch-plays>div{margin:10px 0}.watch-plays .playing{margin:3px 1px}
+
+/* Keep all three game choices and the invitation form together. */
+.brand small {max-width:96px;letter-spacing:.13em}
+.home .game {display:flex;flex-direction:column}
+.game .art {width:100%;flex:none}
+.game-body {display:flex;flex-direction:column;flex:1;width:100%;min-width:0}
+.game-body p {text-wrap:balance}
+.game .entry {margin-top:auto;align-self:flex-start}
+.game .row small {white-space:nowrap}
+.game .face small {display:block;font-size:17px}
+.game .engraving {margin:0 auto;height:57px}
+.game .fan {top:25px;transform:scale(.9)}
+.game .chess-art {
+  background-color:#eac995;
+  background-image:linear-gradient(#92603435 1px,transparent 1px),linear-gradient(90deg,#92603435 1px,transparent 1px);
+  background-size:30px 30px;background-position:center;
+}
+.chess-art .felt-line {border-color:#9d693d66;outline-color:#9d693d44}
+.chess-art i {width:74px;height:74px;border:4px double;box-shadow:0 4px #a57143,0 8px 12px #412a1944}
+.chess-art i:first-of-type {transform:translateY(-12px) rotate(-12deg)}
+.chess-art i+i {transform:translateY(12px) rotate(12deg)}
+.panel label:has(input[type=checkbox]) {display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.panel input[type=checkbox] {width:21px;height:21px;min-height:0;accent-color:var(--felt);vertical-align:middle}
+.room-strip .soft {min-height:44px;display:inline-flex;align-items:center;margin-left:auto}
+@media(min-width:900px){
+  .home {max-width:1080px}
+  .games {grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .game-body {padding:20px}
+  .game-body .row h2 {font-size:24px}
+  .game .art {height:202px}
+  .game .fan {top:32px}
+}
+@media(max-width:899px){
+  .games {grid-template-columns:1fr}
+  .home .game {display:grid;grid-template-columns:36% minmax(0,1fr)}
+  .game .art {height:100%;min-height:146px}
+  .game .fan {left:48%;top:50%;transform:translateY(-48px) scale(.68)}
+  .game .tractor .fan {left:43%;transform:translateY(-43px) scale(.61)}
+  .chess-art i {width:45px;height:45px;flex:none;font-size:23px}
+  .game-body {padding:14px 12px}
+  .game .row {flex-wrap:wrap;gap:4px}
+  .game .row h2 {font-size:clamp(19px,5.4vw,24px)}
+  .game .row small {font-size:12px;gap:3px}
+}
+@media(max-width:620px){
+  nav {padding:9px 14px}
+  .home .intro {margin:10px 0 20px}
+  .join {margin-top:16px}
+  .join .watch-link {min-width:44px}
+  .join input {flex:1;min-width:76px}
+  .join strong {font-size:13px}
+  html:lang(en) .join strong {flex-basis:75%}
+  .chess-table {min-height:calc(100svh - 63px);gap:6px}
+}

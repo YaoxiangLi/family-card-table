@@ -51,6 +51,7 @@ export function Table({
     [selected, pick] = useState<number[]>([]),
     [bySuit, sort] = useState(false),
     [hint, setHint] = useState(false),
+    [suggestPass, setSuggestPass] = useState(false),
     [error, fail] = useState(false);
   const advancedHints=useContext(AdvancedCardHints);
   useGameSounds(o,o.seat,paused||controlled);
@@ -66,10 +67,12 @@ export function Table({
   useEffect(() => { pick([]); }, [selectionScope]);
   useEffect(() => {
     setHint(false);
+    setSuggestPass(false);
     fail(false);
   }, [o.version]);
   useEffect(() => {
     if (hint && active) return think(o, advancedHints?'challenge':'normal', a => {
+      setSuggestPass(a.type === 'pass');
       if ('cards' in a) pick(a.cards);else if (a.type === 'pass') pick([]);
       setHint(false);
     }, () => {
@@ -105,7 +108,7 @@ export function Table({
  {tr && <div className="home-seat"><UserRound size={15}/><strong>{t('you')}</strong>{chips(o.seat)}</div>}
  {tr ? (o.phase==='play'||finished) ? <TractorTrick state={o} name={identified}/> :
  <div className="contract-center"><strong>{t(o.phase)}</strong>{o.lastDeclarationPass!==undefined&&<small role="status">{t('declinedTrump',{name:identified(o.lastDeclarationPass)})}</small>}{o.phase==='declare' ? o.declarations.slice(-1).map(d=><div key={d.seat}><small>{name(d.seat)}</small>{d.cards.map(c=><PlayingCard key={c} id={c} mini/>)}</div>) : <small>{t('dealer')} · {name(o.dealer)}</small>}</div>
- : <div className="center"><small>{t('played')}</small>{(o.trick.length ? o.trick : o.last).map((p, i) => <motion.div className="played" key={p.cards.join(',') + i} initial={reduced ? false : {
+ : <div className="center">{(o.trick.length>0||o.last.length>0)&&<small>{t('played')}</small>}{(o.trick.length ? o.trick : o.last).map((p, i) => <motion.div className="played" key={p.cards.join(',') + i} initial={reduced ? false : {
           opacity: .5,
           y: 4
         }} animate={{
@@ -115,8 +118,12 @@ export function Table({
  <section className="controls">{!tr&&<div className="my-chips"><span>{t('yourChips')}</span>{chips(o.seat)}</div>}{finished?<div className="row"><strong>{t('winner',{name:tr?t(o.winner===o.dealer%2?'defenders':'attackers'):t(o.winner===o.dealer?'landlord':'farmer')})}</strong></div>:<TurnBanner o={o} name={name(o.turn)} paused={paused} controlled={controlled} offset={offset}/>}
  {finished ? <><p>{t('kitty')} {o.bottom.map(c => <PlayingCard key={c} id={c} mini />)}</p><strong>{tr ? o.matchEnd ? t('matchEnd') : '+' + o.score[o.winner] : o.score[o.seat]}</strong>{next && <button className="primary" onClick={next}>{t('next')}</button>}</> : <>
   {tr&&<div className="hand-caption"><strong>{t('handCount',{n:sorted.length})}</strong>{lead&&<span>{t('followShape',{lane:laneName,n:lead.length,shape:t('shape'+pattern(lead,o))})}</span>}</div>}
- <Hand unavailable={mustFollowLane?c=>lane(c,o)!==leadLane:undefined} markTrump={tr?c=>lane(c,o)===4?t('trumpShort'):undefined:undefined} cards={sorted} selected={selected} onChange={pick} />
- <small>{o.phase === 'bury' && active ? t('needBury', {
+ <Hand unavailable={mustFollowLane?c=>lane(c,o)!==leadLane:undefined} markTrump={tr?c=>lane(c,o)===4?t('trumpShort'):undefined:undefined} cards={sorted} selected={selected} onChange={cards => {
+   setHint(false);
+   setSuggestPass(false);
+   pick(cards);
+ }} />
+ <small role="status">{suggestPass ? t('suggestPass') : o.phase === 'bury' && active ? t('needBury', {
             n: Math.max(0, 8 - selected.length)
           }) : t('selection', {
             n: selected.length
@@ -135,5 +142,5 @@ export function Table({
           }) && <button className="soft" disabled={!active} onClick={() => send({
             type: 'pass'
           })}>{t('pass')}</button>}
- {o.phase !== 'bid' && <button className="soft" disabled={!active || hint} onClick={() => setHint(true)}><Lightbulb size={16} />{t('hint')}</button>}<button className="soft" onClick={() => sort(!bySuit)}><ArrowUpDown size={16} />{t('sort')}</button></div>{error && <p role="alert">{t('errMove')}</p>}</>}</section></main>;
+ {o.phase !== 'bid' && <button className="soft" disabled={!active || hint} onClick={() => {fail(false);setHint(true);}}><Lightbulb size={16} />{t('hint')}</button>}<button className="soft" onClick={() => sort(!bySuit)}><ArrowUpDown size={16} />{t('sort')}</button></div>{error && <p role="alert">{t('errMove')}</p>}</>}</section></main>;
 }

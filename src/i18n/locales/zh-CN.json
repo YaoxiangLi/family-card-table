@@ -164,5 +164,6 @@
   "moveExpired": "牌局已更新，请按当前回合重新选牌。",
   "trickResult": "第 {{n}} 墩 · {{name}} 收牌 · {{points}} 分",
   "declinedTrump": "{{name}} 跳过亮主",
-  "music": "背景音乐"
+  "music": "背景音乐",
+  "suggestPass": "建议跳过"
 }

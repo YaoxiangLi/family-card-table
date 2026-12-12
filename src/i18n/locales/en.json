@@ -164,5 +164,6 @@
   "moveExpired": "The turn has changed. Choose a move for the current turn.",
   "trickResult": "Trick {{n}} · {{name}} took {{points}} points",
   "declinedTrump": "{{name}} passed on declaring",
-  "music": "Background music"
+  "music": "Background music",
+  "suggestPass": "Suggested move · Pass"
 }
